@@ -1,7 +1,7 @@
 /* Family Arcade: keeps every game on the device so it plays without internet.
    Uses the internet copy when it can (so updates show up), and the saved copy when offline. */
-const VERSION = 'family-arcade-232fadb00a';
-const FILES = ["./", "index.html", "arh-city-pixel.html", "sky-jade-fighters.html", "salon-kuku-ceria.html", "turbo-rush.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const VERSION = 'family-arcade-c15ad9e454';
+const FILES = ["./", "index.html", "arh-city-pixel.html", "sky-jade-fighters.html", "salon-kuku-ceria.html", "turbo-rush.html", "supermarket-mekri.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
