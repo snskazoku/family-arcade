@@ -1,7 +1,7 @@
 /* Family Arcade: keeps every game on the device so it plays without internet.
    Uses the internet copy when it can (so updates show up), and the saved copy when offline. */
-const VERSION = 'family-arcade-a536f39fe5';
-const FILES = ["./", "index.html", "arh-city-pixel.html", "sky-jade-fighters.html", "salon-kuku-ceria.html", "turbo-rush.html", "supermarket-mekri.html", "nsl-super-strikers.html", "rak-komik-shs.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const VERSION = 'family-arcade-7bf27e0e92';
+const FILES = ["./", "index.html", "arh-city-pixel.html", "sky-jade-fighters.html", "salon-kuku-ceria.html", "turbo-rush.html", "supermarket-mekri.html", "nsl-super-strikers.html", "rak-komik-shs.html", "komik-vm3/p01.jpg", "komik-vm3/p02.jpg", "komik-vm3/p03.jpg", "komik-vm3/p04.jpg", "komik-vm3/p05.jpg", "komik-vm3/p06.jpg", "komik-vm3/p07.jpg", "komik-vm3/p08.jpg", "komik-vm3/p09.jpg", "komik-vm3/p10.jpg", "komik-vm3/p11.jpg", "komik-vm3/p12.jpg", "komik-vm3/p13.jpg", "komik-vm3/p14.jpg", "komik-vm3/p15.jpg", "komik-vm3/p16.jpg", "komik-vm3/p17.jpg", "komik-vm3/p18.jpg", "komik-vm3/p19.jpg", "komik-vm3/p20.jpg", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
