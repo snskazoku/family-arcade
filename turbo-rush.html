@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Turbo Rush ∞</title>
-<meta name="claude:search" content="Turbo Rush ∞ is a 3D arcade racing game with endless levels, a boss race every 20 levels and 55 tracks in eleven themes, including five ARH City maps with a train line, a secret bunker and a battle zone. Drift to charge nitro, grab gold coins and jump ramps, then spend coins on car bodies, paint, underglow, wheels and a picture for the roof and doors, from ARH City art or the phone gallery. Steer with the keyboard, a gamepad, touch buttons or by tilting the phone like a steering wheel; it opens with an SHS presents screen.">
+<meta name="claude:search" content="Turbo Rush ∞ is a 3D arcade racing game with endless levels, boss races every 20 levels and 55 tracks, including five ARH City maps. Drift for nitro, grab coins and customize the car's body, paint, underglow, wheels and a roof picture from ARH art or the phone gallery. City Drive mode is a free-roam city with traffic lights, busy left-hand traffic, people walking and road works, where you drive passengers like a taxi without crashing. Steer with keys, a gamepad, touch buttons or by tilting the phone.">
 
 
 
@@ -131,11 +131,15 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
 .maprow canvas{width:112px;height:66px;border-radius:9px;flex:none;background:#222}
 .mt{display:grid;gap:1px}.mt small{font-size:15px;color:#c3c7d0}.mt b{font-size:22px;font-style:italic;font-weight:800;line-height:1.05}.mt em{font-style:normal;font-size:15px;color:var(--gold)}
 .btn.go{min-height:64px;font-size:30px}
+.gorow{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px}
+.btn.city{background:#1d6ff2;color:#fff;font-size:26px;padding:0 10px}
+.btn.city .two{display:grid;justify-items:center;line-height:.92}
+.btn.city small{font-size:14px;letter-spacing:.14em}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .row3 .btn{font-size:19px;padding:0 8px}
 @media (orientation:portrait){.card{left:12px;right:12px;width:auto;bottom:max(12px,env(safe-area-inset-bottom))}.top .logo{font-size:24px}}
 @media (max-width:440px){.top .logo{font-size:22px}.tools .ib{width:40px;height:40px}.tools .pill{font-size:19px;padding:5px 12px 5px 7px}}
-@media (max-height:520px) and (orientation:landscape){.card{gap:8px;width:min(400px,46%)}.btn.go{min-height:52px;font-size:26px}.row3 .btn{min-height:44px}.lvn b{font-size:38px}.maprow canvas{width:90px;height:54px}}
+@media (max-height:520px) and (orientation:landscape){.card{gap:8px;width:min(400px,46%)}.btn.go{min-height:52px;font-size:26px}.btn.city{font-size:22px}.row3 .btn{min-height:44px}.lvn b{font-size:38px}.maprow canvas{width:90px;height:54px}}
 </style>
   <header class="top">
     <div class="logo"><span class="a">TURBO</span><span class="b">RUSH</span><span class="inf">∞</span></div>
@@ -153,7 +157,7 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
       <div class="lvt"><b id="mBossT">Boss in 19 levels</b><span id="mBossS">Iron Titan waits at level 20</span></div>
     </div>
     <button class="maprow" data-act="maps"><canvas id="mThumb" width="224" height="132"></canvas><span class="mt"><small id="mMapTheme">Neon City · Map 1</small><b id="mMapName">Downtown Dash</b><em id="mMapMode">Tap to change map</em></span></button>
-    <button class="btn red go" data-act="race"><span>RACE</span><svg viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></svg></button>
+    <div class="gorow"><button class="btn red go" data-act="race"><span>RACE</span><svg viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></svg></button><button class="btn go city" data-act="city"><span class="two"><b>CITY</b><small>DRIVE</small></span></button></div>
     <div class="row3"><button class="btn white" data-act="maps"><span>MAPS</span></button><button class="btn white" data-act="garage"><span>GARAGE</span></button><button class="btn white" data-act="shop"><span>SHOP</span></button></div>
   </section>
 </div>
@@ -300,8 +304,24 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
 @keyframes cnt{0%{transform:scale(1.8);opacity:0}20%{transform:scale(1);opacity:1}100%{opacity:.0;transform:scale(.8)}}
 .touchui .gauge{right:50%;transform:translateX(50%) scale(.82);transform-origin:bottom center;bottom:max(4px,env(safe-area-inset-bottom))}
 @media (orientation:portrait){.prog{top:calc(max(10px,env(safe-area-inset-top)) + 96px);width:calc(100% - 28px)}.pmap{justify-self:start}.bossbar{top:calc(max(10px,env(safe-area-inset-top)) + 140px)}#minimap{top:calc(max(10px,env(safe-area-inset-top)) + 122px);width:84px;height:84px}.pos b{font-size:42px}.touchui .gauge{left:max(10px,env(safe-area-inset-left));right:auto;transform:scale(.7);transform-origin:bottom left;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 84px)}}
+.ctop,.job{display:none}
+#hud.city .tower,#hud.city .prog,#hud.city .bossbar,#hud.city .nitro{display:none!important}
+#hud.city .ctop{display:grid}#hud.city .job{display:flex}
+.ctop{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));gap:6px;justify-items:start}
+.hearts{display:flex;gap:3px;background:rgba(10,11,16,.55);padding:5px 9px;border-radius:12px}
+.hearts svg{width:26px;height:26px}.hearts svg.lost{opacity:.22;filter:grayscale(1)}
+.crides{background:#fff;color:var(--ink);font-weight:800;font-style:italic;font-size:16px;padding:3px 12px;border-radius:7px;transform:skewX(-8deg)}
+.job{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;align-items:center;gap:10px;background:rgba(10,11,16,.7);padding:6px 16px 6px 7px;border-radius:14px;max-width:calc(100% - 330px);white-space:nowrap}
+.jarrow{width:40px;height:40px;border-radius:50%;background:#18b04a;display:grid;place-items:center;flex:none}
+.job.drop .jarrow{background:var(--gold)}
+.jarrow svg{width:26px;height:26px;fill:#fff}
+.job .jt{display:grid;line-height:1.15;min-width:0}
+.job b{font-size:17px;font-style:italic;overflow:hidden;text-overflow:ellipsis}.job span{font-size:15px;color:#cfd3da}
+@media (orientation:portrait){.job{top:calc(max(10px,env(safe-area-inset-top)) + 86px);max-width:calc(100% - 24px)}#hud.city #minimap{top:calc(max(10px,env(safe-area-inset-top)) + 150px)}}
 @media (max-height:460px){#minimap{display:none}.gauge svg{width:120px;height:120px}.gauge{width:120px}.gnum{top:34px}.gnum b{font-size:36px}.nitro{width:110px;margin-top:-18px}}
 </style>
+  <div class="ctop"><div class="hearts" id="cHearts"></div><div class="crides" id="cRides">0 rides</div></div>
+  <div class="job" id="cJob"><i class="jarrow" id="cArrow"><svg viewBox="0 0 24 24"><path d="M12 2.5l7.5 16-7.5-4.2-7.5 4.2z"/></svg></i><div class="jt"><b id="cJobT">Pick up the passenger</b><span id="cJobD"></span></div></div>
   <div class="tower">
     <div class="pos"><b id="hPos">4</b><sup id="hPosS">TH</sup><span>/ <i id="hTot">4</i></span></div>
     <div class="lvb" id="hLv">LEVEL 1</div>
@@ -332,6 +352,7 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
 .td{right:calc(max(16px,env(safe-area-inset-right)) + 104px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 80px);width:68px;height:68px;font-size:13px}
 .tn{right:calc(max(16px,env(safe-area-inset-right)) + 12px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 104px);width:72px;height:72px;background:rgba(80,50,200,.55);font-size:13px}
 .tn.ready{box-shadow:0 0 0 3px #b9a8ff,0 0 18px #7a5cff}
+#touch.city .tn{display:none}
 .tg.auto::after{content:"AUTO";position:absolute;bottom:12px;font-size:11px;letter-spacing:.1em;color:#d9ffe6}
 .tw{display:none;left:calc(max(16px,env(safe-area-inset-left)) + 104px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 12px);width:62px;height:62px;background:rgba(10,11,16,.3)}
 .tw svg{width:42px;height:42px;will-change:transform}
@@ -802,6 +823,9 @@ class AudioFX {
   lose() { [392, 330, 262].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.12, i * 0.22)); }
   siren() { for (let i = 0; i < 3; i++) { this.tone(620, 0.3, 'sawtooth', 0.06, i * 0.62, 900); this.tone(900, 0.3, 'sawtooth', 0.06, i * 0.62 + 0.31, 620); } }
   horn() { [[330, 0], [415, 0], [330, 0.55], [415, 0.55]].forEach(n => this.tone(n[0], 0.42, 'square', 0.05, n[1])); }
+  carHorn(v) { v = v == null ? 1 : v; const two = v >= 1; for (const w of two ? [0, 0.34] : [0]) { this.tone(392, 0.26, 'square', 0.055 * v, w); this.tone(494, 0.26, 'square', 0.05 * v, w); } }
+  crash() { this.noiseBurst(0.4, 0.42, 'bandpass', 1900, 1.3, 0, 500); this.tone(170, 0.3, 'sawtooth', 0.12, 0, 55); [2400, 3100, 2700].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.045, 0.06 + i * 0.05)); }
+  pickup() { this.noiseBurst(0.08, 0.2, 'lowpass', 600); this.tone(660, 0.14, 'triangle', 0.12, 0.12); this.tone(880, 0.22, 'triangle', 0.12, 0.24); }
   roar() { this.tone(55, 1.2, 'sawtooth', 0.16, 0, 120); this.noiseBurst(1.0, 0.22, 'lowpass', 300, 1, 0, 900); }
   engineStart() {
     if (!this.ctx || this.engine) return; const c = this.ctx;
@@ -836,6 +860,7 @@ class AudioFX {
 const MUSIC = {
   menu: { bpm: 100, root: 110, prog: [[0, 3], [-4, 4], [3, 4], [-2, 4]], kick: [0, 8], snare: [4, 12], bass: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0], arp: [0, 2, 4, 6, 8, 10, 12, 14] },
   race: { bpm: 128, root: 110, prog: [[0, 3], [-4, 4], [3, 4], [-2, 4]], kick: [0, 4, 8, 12], snare: [4, 12], bass: [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1], arp: [0, 2, 3, 6, 8, 10, 11, 14] },
+  city: { bpm: 98, root: 130.8, prog: [[0, 4], [5, 4], [-3, 3], [7, 4]], kick: [0, 7, 10], snare: [4, 12], bass: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0], arp: [0, 3, 6, 8, 11, 14] },
   boss: { bpm: 144, root: 98, prog: [[0, 3], [0, 3], [-4, 4], [-5, 4]], kick: [0, 3, 6, 8, 11, 14], snare: [4, 12], bass: [1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1], arp: [0, 1, 2, 4, 6, 8, 9, 10, 12, 14] }
 };
 class Music {
@@ -1541,13 +1566,14 @@ function trafficGeos(kind) {
     const wheel = (x, z, r) => { const g = Gx.cyl(r, r, 0.3, 10); g.rotateZ(Math.PI / 2); g.translate(x, r, z); P.push({ geo: g, color: '#1a1b1e' }); };
     if (kind === 'sedan') { box(1.8, 0.62, 4.3, 0, 0.64, 0, '#ffffff'); box(1.62, 0.52, 2.1, 0, 1.2, 0.25, '#28313d'); box(1.64, 0.06, 2.0, 0, 1.49, 0.25, '#ffffff'); [-0.86, 0.86].forEach(x => { wheel(x, 1.35, 0.33); wheel(x, -1.35, 0.33); }); }
     else if (kind === 'van') { box(1.96, 1.65, 4.6, 0, 1.15, 0.1, '#ffffff'); box(1.9, 0.62, 0.9, 0, 1.45, -2.05, '#28313d'); box(1.96, 0.6, 0.9, 0, 0.66, -2.05, '#ffffff'); [-0.9, 0.9].forEach(x => { wheel(x, 1.55, 0.36); wheel(x, -1.5, 0.36); }); }
+    else if (kind === 'bus') { box(2.5, 2.55, 10.8, 0, 1.68, 0, '#ffffff'); box(2.54, 0.95, 9.4, 0, 2.2, 0.35, '#26303c'); box(2.3, 1.25, 0.06, 0, 2.05, -5.41, '#26303c'); box(2.4, 0.14, 10.2, 0, 3.0, 0, '#e8e8e8'); [-1.08, 1.08].forEach(x => { wheel(x, -3.7, 0.5); wheel(x, 3.4, 0.5); }); }
     else { box(2.2, 1.7, 1.8, 0, 1.25, -2.55, '#ffffff'); box(2.0, 0.6, 0.1, 0, 1.6, -3.46, '#28313d'); box(2.35, 2.3, 4.8, 0, 1.75, 0.9, '#e8e8e8'); box(2.0, 0.3, 6.6, 0, 0.45, 0, '#2a2a2e'); [-1.0, 1.0].forEach(x => { wheel(x, -2.6, 0.45); wheel(x, 1.2, 0.45); wheel(x, 2.4, 0.45); }); }
     return mergeColored(P);
   });
 }
 function trafficLightGeo(kind) {
   return cachedGeo('trafficLight_' + kind, () => {
-    const P = [], L = { sedan: [2.16, 0.74, 0.6, 1.8], van: [2.42, 0.85, 0.7, 1.96], truck: [3.32, 0.75, 0.85, 2.0] }[kind];
+    const P = [], L = { sedan: [2.16, 0.74, 0.6, 1.8], van: [2.42, 0.85, 0.7, 1.96], truck: [3.32, 0.75, 0.85, 2.0], bus: [5.42, 0.95, 0.95, 2.5] }[kind];
     const rz = kind === 'truck' ? -3.47 : -L[0], tz = L[0] + (kind === 'truck' ? 0 : 0);
     for (const sx of [-1, 1]) { P.push({ geo: Gx.box(0.38, 0.14, 0.05, sx * L[2], L[1], tz), color: '#ff1a2a' }); P.push({ geo: Gx.box(0.34, 0.14, 0.05, sx * L[2], L[1] + (kind === 'truck' ? 0.3 : 0), rz), color: '#fff6d8' }); }
     return mergeColored(P);
@@ -2857,6 +2883,800 @@ const Tilt = {
   active() { return this.on && this.live && SAVE.settings.steer === 'tilt'; }
 };
 
+/* ==== 06c-city.js ==== */
+/* ---------- CITY DRIVE ----------
+   A free-roam city on a street grid. Traffic keeps left (as in Malaysia), stops at red lights and
+   waits for people on the crossings. The player picks up passengers and drives them to a marker.
+   Crashing into a car or a person costs a heart; with no hearts left the drive ends. */
+const CITY = { N: 7, SP: 64, CW: 5, SW: 3.5, LANE: 2.5, PO: 7, G: 10, Y: 2, AR: 1.2 };
+CITY.HALF = CITY.G + CITY.Y + CITY.AR; CITY.CYC = CITY.HALF * 2;
+CITY.U0 = CITY.CW + 3; CITY.U1 = CITY.SP - CITY.CW - 3; CITY.USTOP = CITY.SP - CITY.CW - 4.2;
+CITY.MAX = (CITY.N - 1) / 2 * CITY.SP; CITY.EDGE = CITY.MAX + CITY.CW + CITY.SW;
+const cR = i => (i - (CITY.N - 1) / 2) * CITY.SP;
+const cIdx = v => Math.round(v / CITY.SP + (CITY.N - 1) / 2);
+const CDX = [1, 0, -1, 0], CDZ = [0, 1, 0, -1]; // 0 east (+x), 1 south (+z), 2 west (-x), 3 north (-z)
+const cLeft = d => (d + 3) % 4, cRight = d => (d + 1) % 4;
+const cIn = (i, j) => i >= 0 && j >= 0 && i < CITY.N && j < CITY.N;
+const exitDir = (d, m) => m === 0 ? d : m === 1 ? cLeft(d) : cRight(d);
+const MAN_LEN = [16, Math.PI / 2 * 5.5, Math.PI / 2 * 10.5], MAN_V = [99, 4.6, 6.5]; // straight, left, right
+const CKIND = { sedan: { len: 4.4, wid: 1.85 }, van: { len: 4.8, wid: 2.0 }, truck: { len: 6.9, wid: 2.35 }, bus: { len: 10.9, wid: 2.55 } };
+const CITY_LOOK = { sky: ['#2f86e6', '#cfe9ff'], fog: ['#d3e6f4', 120, 470], sun: ['#fff3d6', 1.15, [0.5, 0.78, 0.38]], hemi: ['#eef6ff', '#646a73', 0.82], night: false, skyline: 'city', ground: ['#4d5259', '#4d5259', '#4d5259'], road: { base: '#44474d', line: '#ffffff' } };
+const PED = { shirts: ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#ffffff', '#26c6da', '#ec407a', '#3949ab', '#6d4c41', '#212121'], pants: ['#263238', '#37474f', '#1a237e', '#4e342e', '#455a64', '#5d4037', '#212121', '#c5b08a'], skin: ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#d9a066'], hair: ['#1b1b1b', '#2b1d14', '#4a2f1b', '#6b4423', '#0f0f0f', '#a0522d'] };
+
+// traffic lights: axis 0 = east-west traffic, axis 1 = north-south traffic
+function sigU(i, j, axis, t) { let u = (t + ((i * 3 + j * 5) % 7) / 7 * CITY.CYC) % CITY.CYC; if (axis === 0) u = (u + CITY.HALF) % CITY.CYC; return u; }
+function sigState(i, j, axis, t) { const u = sigU(i, j, axis, t); return u < CITY.G ? 0 : u < CITY.G + CITY.Y ? 1 : 2; }
+// a point in the left lane of the road leaving intersection (i, j) in direction d, u metres from its centre
+function linkPt(i, j, d, u, o) { const l = cLeft(d); o.x = cR(i) + CDX[d] * u + CDX[l] * CITY.LANE; o.z = cR(j) + CDZ[d] * u + CDZ[l] * CITY.LANE; o.hx = CDX[d]; o.hz = CDZ[d]; return o; }
+// a point on the way through intersection (i, j), entering with heading d: m 0 straight, 1 left, 2 right
+function manPt(i, j, d, m, s, o) {
+  const fx = CDX[d], fz = CDZ[d], l = cLeft(d), lx = CDX[l], lz = CDZ[l];
+  let a, b, hx, hz;
+  if (m === 0) { a = -8 + s; b = CITY.LANE; hx = fx; hz = fz; }
+  else if (m === 1) { const th = s / 5.5, sn = Math.sin(th), cs = Math.cos(th); a = -8 + 5.5 * sn; b = 8 - 5.5 * cs; hx = cs * fx + sn * lx; hz = cs * fz + sn * lz; }
+  else { const th = s / 10.5, sn = Math.sin(th), cs = Math.cos(th); a = -8 + 10.5 * sn; b = -8 + 10.5 * cs; hx = cs * fx - sn * lx; hz = cs * fz - sn * lz; }
+  o.x = cR(i) + fx * a + lx * b; o.z = cR(j) + fz * a + lz * b; o.hx = hx; o.hz = hz; return o;
+}
+function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, L = vx * vx + vz * vz, t = L > 0 ? clamp(((px - ax) * vx + (pz - az) * vz) / L, 0, 1) : 0, dx = px - ax - vx * t, dz = pz - az - vz * t; return Math.sqrt(dx * dx + dz * dz); }
+function segSeg(a0x, a0z, a1x, a1z, b0x, b0z, b1x, b1z, out) { // closest points of two segments
+  const ux = a1x - a0x, uz = a1z - a0z, vx = b1x - b0x, vz = b1z - b0z, wx = a0x - b0x, wz = a0z - b0z;
+  const a = ux * ux + uz * uz, b = ux * vx + uz * vz, c = vx * vx + vz * vz, d = ux * wx + uz * wz, e = vx * wx + vz * wz, D = a * c - b * b;
+  let s = D > 1e-6 ? clamp((b * e - c * d) / D, 0, 1) : 0, t = c > 1e-6 ? clamp((b * s + e) / c, 0, 1) : 0;
+  s = a > 1e-6 ? clamp((b * t - d) / a, 0, 1) : 0;
+  out.ax = a0x + ux * s; out.az = a0z + uz * s; out.bx = b0x + vx * t; out.bz = b0z + vz * t;
+  out.d = Math.hypot(out.ax - out.bx, out.az - out.bz); return out;
+}
+
+/* ----- textures ----- */
+function cityTex(kind) {
+  const key = 'city_' + kind; if (SHARED_TEX[key]) return SHARED_TEX[key];
+  const rnd = mulberry32(kind.length * 131 + 9); let c, g;
+  if (kind === 'asphalt') {
+    c = mkCanvas(256, 256); g = c.getContext('2d'); g.fillStyle = '#45484e'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(0,0,0,.07)'; g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 20 + rnd() * 40, 10 + rnd() * 30, rnd() * 3, 0, TAU); g.fill(); }
+    for (let i = 0; i < 3000; i++) { g.fillStyle = rnd() < 0.55 ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.09)'; g.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2); }
+  } else if (kind === 'paver') {
+    c = mkCanvas(256, 256); g = c.getContext('2d'); g.fillStyle = '#a9a49a'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = 196 + Math.floor(rnd() * 24); g.fillStyle = 'rgb(' + k + ',' + (k - 5) + ',' + (k - 14) + ')'; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30); }
+  } else if (kind === 'grass') {
+    c = mkCanvas(128, 128); g = c.getContext('2d'); g.fillStyle = '#69a64a'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(30,70,20,.25)' : 'rgba(190,230,120,.2)'; g.fillRect(rnd() * 128, rnd() * 128, 1, 2 + rnd() * 2); }
+  } else if (kind === 'office') {
+    c = mkCanvas(128, 128); g = c.getContext('2d'); g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, 128, 128);
+    for (let fy = 0; fy < 2; fy++) for (let bx = 0; bx < 2; bx++) {
+      const x = bx * 64 + 3, y = fy * 64 + 9, gr = g.createLinearGradient(0, y, 0, y + 50);
+      gr.addColorStop(0, '#9cc0e2'); gr.addColorStop(0.45, '#56799f'); gr.addColorStop(1, '#2c4667'); g.fillStyle = gr; g.fillRect(x, y, 58, 50);
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(x + 6, y + 50); g.lineTo(x + 26, y); g.lineTo(x + 35, y); g.lineTo(x + 15, y + 50); g.fill();
+      g.fillStyle = '#e3e8ee'; g.fillRect(x + 28, y, 3, 50);
+    }
+  } else if (kind === 'resi') {
+    c = mkCanvas(128, 128); g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+    for (let fy = 0; fy < 2; fy++) for (let bx = 0; bx < 2; bx++) {
+      const x = bx * 64 + 14, y = fy * 64 + 13;
+      g.fillStyle = '#e4e4e4'; g.fillRect(x - 3, y - 3, 42, 40);
+      const gr = g.createLinearGradient(0, y, 0, y + 34); gr.addColorStop(0, '#a6c2da'); gr.addColorStop(1, '#3d5168'); g.fillStyle = gr; g.fillRect(x, y, 36, 34);
+      g.fillStyle = '#e4e4e4'; g.fillRect(x + 17, y, 2, 34); g.fillStyle = '#c9c9c9'; g.fillRect(x - 5, y + 34, 46, 4);
+    }
+  } else if (kind === 'roadwork') {
+    c = mkCanvas(128, 128); g = c.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ff9f1a'; g.fillRect(7, 7, 114, 114);
+    g.fillStyle = '#111'; g.font = 'bold 34px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROAD', 64, 46); g.fillText('WORK', 64, 84);
+  } else if (kind === 'bang') {
+    c = mkCanvas(64, 64); g = c.getContext('2d'); g.fillStyle = '#ffd21a'; g.beginPath(); g.arc(32, 32, 27, 0, TAU); g.fill(); g.lineWidth = 4; g.strokeStyle = '#111'; g.stroke();
+    g.fillStyle = '#111'; g.fillRect(28, 13, 8, 25); g.fillRect(28, 43, 8, 8);
+  }
+  const t = texFrom(c, { repeat: kind !== 'bang' && kind !== 'roadwork' }); t.userData = { shared: true }; return (SHARED_TEX[key] = t);
+}
+
+/* ----- a small geometry builder (positions, normals, uvs, colours) ----- */
+class CityGeo {
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; }
+  // quad from corner (x,y,z) along "right" r for w metres and "up" q for h metres, facing normal nn
+  quad(x, y, z, rx, ry, rz, qx, qy, qz, w, h, nx, ny, nz, u0, v0, u1, v1, col) {
+    const A = [x, y, z], B = [x + rx * w, y + ry * w, z + rz * w], C = [B[0] + qx * h, B[1] + qy * h, B[2] + qz * h], D = [x + qx * h, y + qy * h, z + qz * h];
+    for (const [P, u, v] of [[A, u0, v0], [B, u1, v0], [C, u1, v1], [A, u0, v0], [C, u1, v1], [D, u0, v1]]) { this.p.push(P[0], P[1], P[2]); this.n.push(nx, ny, nz); this.uv.push(u, v); this.c.push(col.r, col.g, col.b); }
+  }
+  top(x0, z0, x1, z1, y, col, S) { this.quad(x0, y, z1, 1, 0, 0, 0, 0, -1, x1 - x0, z1 - z0, 0, 1, 0, x0 / S, -z1 / S, x1 / S, -z0 / S, col); }
+  sides(x0, z0, x1, z1, y0, y1, col, U, V, vo) {
+    const h = y1 - y0, w = x1 - x0, d = z1 - z0, a = vo || 0;
+    this.quad(x1, y0, z0, -1, 0, 0, 0, 1, 0, w, h, 0, 0, -1, 0, a, w / U, a + h / V, col);
+    this.quad(x0, y0, z1, 1, 0, 0, 0, 1, 0, w, h, 0, 0, 1, 0, a, w / U, a + h / V, col);
+    this.quad(x1, y0, z1, 0, 0, -1, 0, 1, 0, d, h, 1, 0, 0, 0, a, d / U, a + h / V, col);
+    this.quad(x0, y0, z0, 0, 0, 1, 0, 1, 0, d, h, -1, 0, 0, 0, a, d / U, a + h / V, col);
+  }
+  geo() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.computeBoundingSphere(); return g;
+  }
+}
+const _cc = new THREE.Color(), _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _cs = new THREE.Vector3(), _cp = new THREE.Vector3(), _cy = new THREE.Vector3(0, 1, 0);
+const _pt = { x: 0, z: 0, hx: 0, hz: 1 }, _ss = { ax: 0, az: 0, bx: 0, bz: 0, d: 0 };
+function bangSprite(D) { const s = new THREE.Sprite(D(new THREE.SpriteMaterial({ map: cityTex('bang'), depthWrite: false, transparent: true }))); s.scale.setScalar(0.75); s.visible = false; return s; }
+
+class CityDrive {
+  constructor(game) {
+    this.g = game; this.isCity = true; this.musicStyle = 'city';
+    this.scene = new THREE.Scene(); this.disp = []; this.D = x => { this.disp.push(x); return x; };
+    this.state = 'drive'; this.t = 0; this.stateT = 0; this.paused = false; this.resultsShown = false;
+    this.curFov = 60; this.flash = 0; this.flashRGB = '255,70,60'; this.shake = 0; this.hudT = 0;
+    this.hearts = 3; this.rides = 0; this.rideCoins = 0; this.streetCoins = 0; this.crashes = 0; this.redLights = 0; this.dist = 0; this.cleanRides = 0;
+    this.rng = mulberry32((Date.now() & 0xffffff) + 7); this.low = game.quality === 'low';
+    this.job = null; this.rideClean = true; this.coinCombo = 0; this.coinT = 0; this.saveT = 0; this.relocT = 0;
+  }
+  build() {
+    const L = CITY_LOOK, S = this.scene, D = this.D, g = this.g;
+    S.fog = new THREE.Fog(L.fog[0], L.fog[1], L.fog[2]); S.background = new THREE.Color(L.fog[0]);
+    S.add(new THREE.HemisphereLight(L.hemi[0], L.hemi[1], L.hemi[2]));
+    const sun = new THREE.DirectionalLight(L.sun[0], L.sun[1]); sun.position.fromArray(L.sun[2]).normalize().multiplyScalar(100); S.add(sun);
+    this.env = g.makeEnv(L); this.sky = new SkyDome(L, D); S.add(this.sky.group);
+    this.fxAdd = new Particles(300, true); this.fxSmoke = new Particles(240, false); S.add(this.fxAdd.points); S.add(this.fxSmoke.points);
+    this.grid = new Map(); this.closed = new Set();
+    this.layout(); this.buildGround(); this.buildBlocks(); this.buildStreetProps(); this.buildRoadworks();
+    this.buildTraffic(); this.buildPeople(); this.buildCoins(); this.buildMarkers(); this.buildPlayer(); this.buildMinimap();
+    this.newFare();
+    this.camInit();
+  }
+
+  /* ---------- city plan ---------- */
+  layout() {
+    const N = CITY.N, r = mulberry32(2027), blocks = this.blocks = [];
+    const parks = new Set(['1,1', '4,2', '2,4', '5,5']);
+    for (let bj = 0; bj < N - 1; bj++) for (let bi = 0; bi < N - 1; bi++) {
+      const x0 = cR(bi) + CITY.CW, x1 = cR(bi + 1) - CITY.CW, z0 = cR(bj) + CITY.CW, z1 = cR(bj + 1) - CITY.CW, ins = CITY.SW;
+      const b = { bi, bj, x0, x1, z0, z1, lx0: x0 + ins, lx1: x1 - ins, lz0: z0 + ins, lz1: z1 - ins, park: parks.has(bi + ',' + bj), houses: [] };
+      if (!b.park) {
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hm = 1.35 - 0.75 * clamp(Math.hypot(cx, cz) / 190, 0, 1), k = r(), W = b.lx1 - b.lx0, H = b.lz1 - b.lz0;
+        const add = (a0, c0, a1, c1, hMin, hMax) => b.houses.push({ x0: a0, z0: c0, x1: a1, z1: c1, h: Math.round((hMin + r() * (hMax - hMin)) * hm / 3.5) * 3.5 + 3.5, office: r() < 0.5 * hm, col: r(), aw: r() < 0.45 });
+        if (k < 0.22) add(b.lx0 + 1.5, b.lz0 + 1.5, b.lx1 - 1.5, b.lz1 - 1.5, 30, 62);
+        else if (k < 0.58) { const sx = r() < 0.5, m = 0.4 + r() * 0.2; if (sx) { const xm = b.lx0 + W * m; add(b.lx0, b.lz0, xm - 2, b.lz1, 12, 44); add(xm + 2, b.lz0, b.lx1, b.lz1, 12, 44); } else { const zm = b.lz0 + H * m; add(b.lx0, b.lz0, b.lx1, zm - 2, 12, 44); add(b.lx0, zm + 2, b.lx1, b.lz1, 12, 44); } }
+        else { const xm = b.lx0 + W * (0.42 + r() * 0.16), zm = b.lz0 + H * (0.42 + r() * 0.16); add(b.lx0, b.lz0, xm - 1.5, zm - 1.5, 8, 36); add(xm + 1.5, b.lz0, b.lx1, zm - 1.5, 8, 36); add(b.lx0, zm + 1.5, xm - 1.5, b.lz1, 8, 36); add(xm + 1.5, zm + 1.5, b.lx1, b.lz1, 8, 36); }
+        for (const h of b.houses) this.addBox(h.x0, h.z0, h.x1, h.z1);
+      }
+      blocks.push(b);
+    }
+    // a ring of buildings walls the city in
+    const E = CITY.EDGE, rr = mulberry32(77); this.ring = [];
+    for (let side = 0; side < 4; side++) {
+      let a = -E - 34;
+      while (a < E + 34) {
+        const w = 18 + rr() * 22, h = 16 + rr() * 40, b0 = Math.min(a + w, E + 34);
+        let x0, x1, z0, z1;
+        if (side === 0) { x0 = a; x1 = b0; z0 = -E - 30; z1 = -E; } else if (side === 1) { x0 = a; x1 = b0; z0 = E; z1 = E + 30; } else if (side === 2) { z0 = a; z1 = b0; x0 = -E - 30; x1 = -E; } else { z0 = a; z1 = b0; x0 = E; x1 = E + 30; }
+        this.ring.push({ x0, z0, x1, z1, h, office: rr() < 0.35, col: rr(), aw: false }); this.addBox(x0, z0, x1, z1); a = b0 + 0.6;
+      }
+    }
+    // road works: one lane closed on three inner streets, away from the start
+    const cand = [];
+    for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) for (let d = 0; d < 4; d++) { const ni = i + CDX[d], nj = j + CDZ[d]; if (ni >= 1 && nj >= 1 && ni < N - 1 && nj < N - 1) cand.push([i, j, d]); }
+    const used = new Set(), rw = mulberry32(55); this.works = [];
+    while (this.works.length < 3 && cand.length) {
+      const [i, j, d] = cand.splice(Math.floor(rw() * cand.length), 1)[0], ni = i + CDX[d], nj = j + CDZ[d];
+      if (used.has(i + ',' + j) || used.has(ni + ',' + nj) || (i === 3 && (j === 3 || j === 4))) continue;
+      used.add(i + ',' + j); used.add(ni + ',' + nj); this.closed.add((i * N + j) * 4 + d); this.works.push({ i, j, d });
+    }
+  }
+  addBox(x0, z0, x1, z1) { this.addStatic({ b: true, x0, z0, x1, z1 }); }
+  addCircle(x, z, r) { this.addStatic({ b: false, x, z, r }); }
+  addStatic(o) {
+    const C = 16, a0 = Math.floor((o.b ? o.x0 : o.x - o.r) / C), a1 = Math.floor((o.b ? o.x1 : o.x + o.r) / C), c0 = Math.floor((o.b ? o.z0 : o.z - o.r) / C), c1 = Math.floor((o.b ? o.z1 : o.z + o.r) / C);
+    for (let a = a0; a <= a1; a++) for (let c = c0; c <= c1; c++) { const k = a * 1000 + c; let l = this.grid.get(k); if (!l) this.grid.set(k, l = []); l.push(o); }
+  }
+  staticNear(x, z) { const C = 16, a = Math.floor(x / C), c = Math.floor(z / C), out = this._sn || (this._sn = []); out.length = 0; for (let i = a - 1; i <= a + 1; i++) for (let k = c - 1; k <= c + 1; k++) { const l = this.grid.get(i * 1000 + k); if (l) for (const o of l) if (out.indexOf(o) < 0) out.push(o); } return out; }
+  isClosed(i, j, d) { return this.closed.has((i * CITY.N + j) * 4 + d); }
+  chooseMan(ni, nj, d) {
+    const ok = m => { const e = exitDir(d, m), a = ni + CDX[e], b = nj + CDZ[e]; return cIn(a, b) && !this.isClosed(ni, nj, e); };
+    const s = ok(0), l = ok(1);
+    if (s && l) return this.rng() < 0.62 ? 0 : 1;
+    return s ? 0 : l ? 1 : 2;
+  }
+  // links a car may be placed on: not closed, not the clockwise lane of the outer ring
+  linkOk(i, j, d) {
+    const N = CITY.N; if (!cIn(i + CDX[d], j + CDZ[d]) || this.isClosed(i, j, d)) return false;
+    return !((d === 0 && j === 0) || (d === 1 && i === N - 1) || (d === 2 && j === N - 1) || (d === 3 && i === 0));
+  }
+
+  /* ---------- ground, road markings ---------- */
+  buildGround() {
+    const D = this.D, S = this.scene;
+    const ag = D(new THREE.PlaneGeometry(1100, 1100)); ag.rotateX(-Math.PI / 2);
+    const uv = ag.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1100 / 7, uv.getY(i) * 1100 / 7);
+    S.add(new THREE.Mesh(ag, D(new THREE.MeshLambertMaterial({ map: cityTex('asphalt') }))));
+    const M = new CityGeo(), W = new THREE.Color('#f4f4f0'), N = CITY.N, CW = CITY.CW;
+    const rect = (cx, cz, ax, az, len, wid) => { // a flat white strip centred at (cx,cz), long axis (ax,az), facing up
+      const qx = az, qz = -ax; M.quad(cx - ax * len / 2 - qx * wid / 2, 0.03, cz - az * len / 2 - qz * wid / 2, ax, 0, az, qx, 0, qz, len, wid, 0, 1, 0, 0, 0, 1, 1, W);
+    };
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const bx = cR(i), bz = cR(j);
+      for (let s = 0; s < 4; s++) {
+        if (!cIn(i + CDX[s], j + CDZ[s])) continue;
+        const fx = CDX[s], fz = CDZ[s], lx = -fz, lz = fx;
+        for (let k = -3.5; k <= 3.5; k += 1) rect(bx + fx * 7 + lx * k * 1.18, bz + fz * 7 + lz * k * 1.18, fx, fz, 3, 0.62); // zebra crossing
+        const ad = (s + 2) % 4, al = cLeft(ad); // cars arriving from this side keep to their left
+        rect(bx + fx * (CW + 4.4) + CDX[al] * 2.5, bz + fz * (CW + 4.4) + CDZ[al] * 2.5, CDX[al], CDZ[al], 4.8, 0.45); // stop line
+        if (s < 2) for (let u = 13; u <= CITY.SP - 13; u += 7.5) rect(bx + fx * u, bz + fz * u, fx, fz, 3, 0.18); // centre dashes
+      }
+    }
+    const mg = D(M.geo()); S.add(new THREE.Mesh(mg, D(new THREE.MeshLambertMaterial({ color: '#ffffff', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))));
+  }
+
+  /* ---------- pavements, parks, buildings ---------- */
+  buildBlocks() {
+    const D = this.D, S = this.scene, Y0 = 0.15, pave = new CityGeo(), grass = new CityGeo(), off = new CityGeo(), res = new CityGeo(), parts = [];
+    const white = new THREE.Color('#ffffff'), paveC = new THREE.Color('#d2cec6'), curb = new THREE.Color('#bdbdb8'), r = mulberry32(9);
+    const offCols = ['#dbe6f0', '#cfe0ea', '#e6eef0', '#d4dbe6', '#c6d6df', '#eef0ea', '#d9e4e6'], resCols = ['#f2e6d4', '#ead4bd', '#dcc3a6', '#f4efe6', '#e6d9c8', '#d6b29b', '#d3dcc6', '#f1dccc', '#e9e3d6'];
+    const roofCols = ['#8a8d93', '#9a9690', '#7c8088', '#a6a29a'], awCols = ['#e53935', '#2e7d32', '#1565c0', '#f9a825', '#ef6c00', '#6a1b9a'];
+    const slab = (x0, z0, x1, z1) => { pave.top(x0, z0, x1, z1, Y0, paveC, 4); pave.sides(x0, z0, x1, z1, 0, Y0, curb, 4, 4); };
+    for (const b of this.blocks) slab(b.x0, b.z0, b.x1, b.z1);
+    const E = CITY.EDGE, M = CITY.MAX + CITY.CW;
+    slab(-E - 40, -E, E + 40, -M); slab(-E - 40, M, E + 40, E); slab(-E, -M, -M, M); slab(M, -M, E, M); // outer pavements
+    const house = h => {
+      const y1 = Y0 + h.h, G = h.office ? off : res;
+      G.sides(h.x0, h.z0, h.x1, h.z1, Y0, y1, _cc.set((h.office ? offCols : resCols)[Math.floor(h.col * 7919) % (h.office ? offCols : resCols).length]).clone(), h.office ? 7 : 6, h.office ? 7 : 6, 0);
+      const rc = roofCols[Math.floor(h.col * 31) % roofCols.length];
+      const mx = (h.x0 + h.x1) / 2, mz = (h.z0 + h.z1) / 2, pc = mixHex(rc, '#ffffff', 0.3), w = h.x1 - h.x0, d = h.z1 - h.z0;
+      parts.push({ geo: Gx.box(w, 0.4, d, mx, y1 + 0.2, mz), color: rc });
+      parts.push({ geo: Gx.box(w + 0.3, 1.0, 0.35, mx, y1 + 0.5, h.z0), color: pc }, { geo: Gx.box(w + 0.3, 1.0, 0.35, mx, y1 + 0.5, h.z1), color: pc }, { geo: Gx.box(0.35, 1.0, d, h.x0, y1 + 0.5, mz), color: pc }, { geo: Gx.box(0.35, 1.0, d, h.x1, y1 + 0.5, mz), color: pc });
+      const n = 1 + Math.floor(r() * 3);
+      for (let k = 0; k < n; k++) { const w = 2 + r() * 3.5, d = 2 + r() * 3.5, x = lerp(h.x0 + w / 2 + 1, h.x1 - w / 2 - 1, r()), z = lerp(h.z0 + d / 2 + 1, h.z1 - d / 2 - 1, r()); parts.push({ geo: Gx.box(w, 1.4 + r() * 2.2, d, x, y1 + 1.6, z), color: r() < 0.5 ? '#c9ccd2' : '#9aa0a8' }); }
+      if (h.aw) { const ac = awCols[Math.floor(h.col * 977) % awCols.length], y = Y0 + 3.4; parts.push({ geo: Gx.box(h.x1 - h.x0 - 1, 0.22, 1.3, (h.x0 + h.x1) / 2, y, h.z0 - 0.6), color: ac }, { geo: Gx.box(h.x1 - h.x0 - 1, 0.22, 1.3, (h.x0 + h.x1) / 2, y, h.z1 + 0.6), color: ac }, { geo: Gx.box(1.3, 0.22, h.z1 - h.z0 - 1, h.x0 - 0.6, y, (h.z0 + h.z1) / 2), color: ac }, { geo: Gx.box(1.3, 0.22, h.z1 - h.z0 - 1, h.x1 + 0.6, y, (h.z0 + h.z1) / 2), color: ac }); }
+    };
+    for (const b of this.blocks) {
+      if (!b.park) { b.houses.forEach(house); continue; }
+      grass.top(b.lx0, b.lz0, b.lx1, b.lz1, Y0 + 0.02, white, 6);
+      const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+      parts.push({ geo: Gx.box(b.lx1 - b.lx0, 0.04, 3, cx, Y0 + 0.04, cz), color: '#d9d1c0' }, { geo: Gx.box(3, 0.04, b.lz1 - b.lz0, cx, Y0 + 0.055, cz), color: '#d9d1c0' });
+      parts.push({ geo: Gx.cyl(3.6, 3.8, 0.7, 24, cx, Y0 + 0.35, cz), color: '#c9c4ba' }, { geo: Gx.cyl(3.2, 3.2, 0.06, 24, cx, Y0 + 0.62, cz), color: '#5fb6e8' }, { geo: Gx.cyl(0.5, 0.7, 1.8, 10, cx, Y0 + 0.9, cz), color: '#d8d3ca' }, { geo: Gx.sph(0.7, 10, 8, cx, Y0 + 2.0, cz), color: '#8fd2ff' });
+      this.addCircle(cx, cz, 3.8);
+      b.trees = [];
+      for (let k = 0; k < 14; k++) { const x = lerp(b.lx0 + 2.5, b.lx1 - 2.5, r()), z = lerp(b.lz0 + 2.5, b.lz1 - 2.5, r()); if (Math.abs(x - cx) < 3.5 || Math.abs(z - cz) < 3.5) continue; b.trees.push([x, z]); }
+    }
+    for (const h of this.ring) house(h);
+    const pm = new THREE.Mesh(D(pave.geo()), D(new THREE.MeshLambertMaterial({ map: cityTex('paver'), vertexColors: true }))); S.add(pm);
+    if (grass.p.length) S.add(new THREE.Mesh(D(grass.geo()), D(new THREE.MeshLambertMaterial({ map: cityTex('grass'), vertexColors: true }))));
+    S.add(new THREE.Mesh(D(off.geo()), D(new THREE.MeshLambertMaterial({ map: cityTex('office'), vertexColors: true }))));
+    S.add(new THREE.Mesh(D(res.geo()), D(new THREE.MeshLambertMaterial({ map: cityTex('resi'), vertexColors: true }))));
+    S.add(new THREE.Mesh(D(mergeColored(parts)), D(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+  }
+
+  /* ---------- lamps, trees, traffic lights ---------- */
+  buildStreetProps() {
+    const D = this.D, S = this.scene, N = CITY.N, CW = CITY.CW, r = mulberry32(31), lamps = [], trees = [], heads = [];
+    for (const b of this.blocks) {
+      const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+      for (let s = 0; s < 4; s++) { // pavement edges: lamp posts and some street trees
+        const fx = CDX[s], fz = CDZ[s], ex = cx + fx * ((b.x1 - b.x0) / 2 - 0.7), ez = cz + fz * ((b.z1 - b.z0) / 2 - 0.7), tx = -fz, tz = fx, treeRow = r() < 0.55;
+        for (const a of [-16, 0, 16]) { const x = ex + tx * a, z = ez + tz * a; lamps.push([x, z, Math.atan2(fx, fz)]); this.addCircle(x, z, 0.22); }
+        if (treeRow) for (const a of [-8, 8, -24, 24]) { const x = ex + tx * a, z = ez + tz * a; trees.push([x, z, 0.85 + r() * 0.35, r() * TAU]); this.addCircle(x, z, 0.4); }
+      }
+      if (b.trees) for (const [x, z] of b.trees) { trees.push([x, z, 1 + r() * 0.5, r() * TAU]); this.addCircle(x, z, 0.5); }
+    }
+    // lamp posts
+    const lampGeo = cachedGeo('cityLamp', () => mergeColored([{ geo: Gx.cyl(0.09, 0.13, 6.4, 8, 0, 3.2, 0), color: '#5b6068' }, { geo: Gx.box(0.1, 0.1, 2.0, 0, 6.3, 0.95), color: '#5b6068' }, { geo: Gx.box(0.36, 0.16, 0.8, 0, 6.22, 1.9), color: '#3a3e45' }, { geo: Gx.box(0.3, 0.04, 0.7, 0, 6.13, 1.9), color: '#fff6d8' }]));
+    const lm = new THREE.InstancedMesh(lampGeo, D(new THREE.MeshLambertMaterial({ vertexColors: true })), lamps.length);
+    lamps.forEach((l, i) => { _cq.setFromAxisAngle(_cy, l[2]); _cm.compose(_cp.set(l[0], 0.15, l[1]), _cq, _cs.set(1, 1, 1)); lm.setMatrixAt(i, _cm); });
+    S.add(lm);
+    const treeGeo = cachedGeo('cityTree', () => mergeColored([{ geo: Gx.cyl(0.14, 0.2, 2.6, 7, 0, 1.3, 0), color: '#6b4a2f' }, { geo: Gx.ico(1.6, 1, 0, 3.5, 0), color: '#3f8f3a' }, { geo: Gx.ico(1.1, 0, 0.6, 4.4, 0.3), color: '#4fa646' }]));
+    const tm = new THREE.InstancedMesh(treeGeo, D(new THREE.MeshLambertMaterial({ vertexColors: true })), Math.max(1, trees.length));
+    trees.forEach((t, i) => { _cq.setFromAxisAngle(_cy, t[3]); _cm.compose(_cp.set(t[0], 0.15, t[1]), _cq, _cs.set(t[2], t[2], t[2])); tm.setMatrixAt(i, _cm); });
+    S.add(tm);
+    // traffic lights: one on the left of every approach, arm over the lane, lamps facing the cars
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let d = 0; d < 4; d++) {
+      const fi = i - CDX[d], fj = j - CDZ[d]; if (!cIn(fi, fj)) continue; // cars arriving heading d come from (fi, fj)
+      const fx = CDX[d], fz = CDZ[d], l = cLeft(d), x = cR(i) - fx * (CW + 4.6) + CDX[l] * (CW + 0.8), z = cR(j) - fz * (CW + 4.6) + CDZ[l] * (CW + 0.8);
+      heads.push({ i, j, axis: d % 2 === 0 ? 0 : 1, x, z, rot: Math.atan2(-fx, -fz) }); this.addCircle(x, z, 0.22);
+    }
+    const sigGeo = cachedGeo('citySignal', () => mergeColored([{ geo: Gx.cyl(0.11, 0.14, 5.9, 8, 0, 2.95, 0), color: '#30343a' }, { geo: Gx.box(3.4, 0.12, 0.12, 1.7, 5.75, 0), color: '#30343a' }, { geo: Gx.box(0.42, 1.18, 0.3, 3.3, 5.05, 0), color: '#1d1f23' }, { geo: Gx.box(0.5, 1.26, 0.04, 3.3, 5.05, -0.16), color: '#1d1f23' }]));
+    const sm = new THREE.InstancedMesh(sigGeo, D(new THREE.MeshLambertMaterial({ vertexColors: true })), heads.length);
+    const lampSph = cachedGeo('citySigLamp', () => new THREE.CircleGeometry(0.14, 10));
+    const lmp = this.sigLamps = new THREE.InstancedMesh(lampSph, D(new THREE.MeshBasicMaterial({ color: '#ffffff' })), heads.length * 3);
+    heads.forEach((h, k) => {
+      _cq.setFromAxisAngle(_cy, h.rot); _cm.compose(_cp.set(h.x, 0.15, h.z), _cq, _cs.set(1, 1, 1)); sm.setMatrixAt(k, _cm);
+      const c = Math.cos(h.rot), s = Math.sin(h.rot);
+      for (let n = 0; n < 3; n++) { const lx = 3.3, ly = 5.43 - n * 0.37, lz = 0.16; _cm.compose(_cp.set(h.x + c * lx + s * lz, 0.15 + ly, h.z - s * lx + c * lz), _cq, _cs.set(1, 1, 1)); lmp.setMatrixAt(k * 3 + n, _cm); lmp.setColorAt(k * 3 + n, _cc.set('#222')); }
+      h.st = -1;
+    });
+    lm.frustumCulled = tm.frustumCulled = sm.frustumCulled = lmp.frustumCulled = false;
+    this.heads = heads; S.add(sm); S.add(lmp); this.updateSignals(true);
+  }
+  updateSignals(force) {
+    const ON = ['#ff2a1e', '#ffc21a', '#22e06a'], OFF = ['#3a1010', '#3a3010', '#0e2e18']; let dirty = false;
+    this.heads.forEach((h, k) => {
+      const st = sigState(h.i, h.j, h.axis, this.t); if (st === h.st && !force) return; h.st = st; dirty = true;
+      for (let n = 0; n < 3; n++) { const on = (n === 0 && st === 2) || (n === 1 && st === 1) || (n === 2 && st === 0); this.sigLamps.setColorAt(k * 3 + n, _cc.set(on ? ON[n] : OFF[n])); }
+    });
+    if (dirty) this.sigLamps.instanceColor.needsUpdate = true;
+  }
+
+  /* ---------- road works ---------- */
+  buildRoadworks() {
+    const D = this.D, S = this.scene, cones = [], parts = [], signs = new CityGeo(), white = new THREE.Color('#ffffff');
+    this.workers = [];
+    for (const w of this.works) {
+      const { i, j, d } = w, fx = CDX[d], fz = CDZ[d], l = cLeft(d), lx = CDX[l], lz = CDZ[l], bx = cR(i), bz = cR(j);
+      const P = (u, lat) => [bx + fx * u + lx * lat, bz + fz * u + lz * lat];
+      for (let u = 17; u <= 43; u += 2.6) { const [x, z] = P(u, u < 21 || u > 39 ? 0.3 + Math.abs(u < 21 ? 21 - u : u - 39) * 0.9 : 0.3); cones.push([x, z]); this.addCircle(x, z, 0.32); }
+      for (const u of [19, 41]) { const [x, z] = P(u, 2.6), along = Math.abs(fx) > 0; parts.push({ geo: Gx.box(along ? 0.2 : 4.2, 1.0, along ? 4.2 : 0.2, x, 0.6, z), color: '#ff7a1a' }, { geo: Gx.box(along ? 0.22 : 4.0, 0.25, along ? 4.0 : 0.22, x, 0.85, z), color: '#ffffff' }); this.addStatic({ b: true, x0: x - (along ? 0.2 : 2.1), z0: z - (along ? 2.1 : 0.2), x1: x + (along ? 0.2 : 2.1), z1: z + (along ? 2.1 : 0.2) }); }
+      const [px, pz] = P(30, 2.6); parts.push({ geo: Gx.box(Math.abs(fx) ? 12 : 3.6, 0.04, Math.abs(fx) ? 3.6 : 12, px, 0.035, pz), color: '#2e2a26' });
+      const [hx, hz] = P(33.5, 4.0); parts.push({ geo: Gx.cone(1.1, 0.9, 9, hx, 0.45, hz), color: '#7a5a3a' }); this.addCircle(hx, hz, 0.9);
+      const [sx, sz] = P(13, 3.2), rx = -lx, rz = -lz, sw = 1.15; parts.push({ geo: Gx.box(0.08, 1.3, 0.08, sx, 0.65, sz), color: '#555' }, { geo: Gx.box(Math.abs(fx) ? 0.06 : sw, sw, Math.abs(fx) ? sw : 0.06, sx + fx * 0.05, 1.72, sz + fz * 0.05), color: '#333' });
+      signs.quad(sx - rx * sw / 2 - fx * 0.01, 1.72 - sw / 2, sz - rz * sw / 2 - fz * 0.01, rx, 0, rz, 0, 1, 0, sw, sw, -fx, 0, -fz, 0, 0, 1, 1, white);
+      this.workers.push({ x: P(27, 1.6)[0], z: P(27, 1.6)[1], yaw: Math.atan2(lx, lz) }, { x: P(32, 2.6)[0], z: P(32, 2.6)[1], yaw: Math.atan2(-fx, -fz) });
+    }
+    if (parts.length) S.add(new THREE.Mesh(D(mergeColored(parts)), D(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+    if (signs.p.length) S.add(new THREE.Mesh(D(signs.geo()), D(new THREE.MeshLambertMaterial({ map: cityTex('roadwork') }))));
+    const coneGeo = cachedGeo('cityCone', () => mergeColored([{ geo: Gx.box(0.5, 0.06, 0.5, 0, 0.03, 0), color: '#ff6a00' }, { geo: Gx.cone(0.2, 0.7, 10, 0, 0.4, 0), color: '#ff6a00' }, { geo: Gx.cyl(0.13, 0.155, 0.12, 10, 0, 0.42, 0), color: '#ffffff' }]));
+    const cm = new THREE.InstancedMesh(coneGeo, D(new THREE.MeshLambertMaterial({ vertexColors: true })), Math.max(1, cones.length));
+    cones.forEach((c, k) => { _cm.makeTranslation(c[0], 0, c[1]); cm.setMatrixAt(k, _cm); }); cm.frustumCulled = false; S.add(cm);
+  }
+
+  /* ---------- traffic ---------- */
+  buildTraffic() {
+    const n = this.low ? 34 : 52, N = CITY.N, r = this.rng, cars = this.cars = [];
+    const links = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let d = 0; d < 4; d++) if (this.linkOk(i, j, d)) links.push([i, j, d]);
+    this.links = links;
+    const cols = { sedan: ['#f2f2f2', '#c8ccd2', '#2a2c31', '#b01e23', '#1f4fa8', '#7a7f88', '#2e6b3a', '#f2c21a', '#e8e2d0', '#8a1c2c', '#f2f2f2', '#c8ccd2'], van: ['#ffffff', '#e0e3e8', '#3b6fb6', '#d8d2c4'], truck: ['#ffffff', '#d23a2a', '#2a6ad2', '#f2b21a'], bus: ['#e8392e', '#2a7ad8', '#21a35a'] };
+    let guard = 0;
+    while (cars.length < n && guard++ < 4000) {
+      const [i, j, d] = links[Math.floor(r() * links.length)], u = lerp(CITY.U0 + 6, CITY.U1 - 6, r());
+      linkPt(i, j, d, u, _pt); if (Math.hypot(_pt.x + 2.5, _pt.z - 34) < 30) continue;
+      if (cars.some(c => c.mode === 0 && c.i === i && c.j === j && c.d === d && Math.abs(c.u - u) < 13)) continue;
+      const k = r(), kind = k < 0.62 ? 'sedan' : k < 0.82 ? 'van' : k < 0.92 ? 'truck' : 'bus', spec = CKIND[kind];
+      cars.push({ kind, len: spec.len, wid: spec.wid, color: pick(r, cols[kind]), mode: 0, i, j, d, u, m: this.chooseMan(i + CDX[d], j + CDZ[d], d), v: 6, vDes: kind === 'bus' || kind === 'truck' ? 8 + r() * 2 : 9.5 + r() * 3.5, x: _pt.x, z: _pt.z, hx: _pt.hx, hz: _pt.hz, stunT: 0, waitT: 0, ghostT: 0, honkT: 3 + r() * 4, brake: false });
+    }
+    this.tMesh = {};
+    for (const kind of ['sedan', 'van', 'truck', 'bus']) {
+      const list = cars.filter(c => c.kind === kind); if (!list.length) continue;
+      const body = new THREE.InstancedMesh(trafficGeos(kind), this.D(new THREE.MeshLambertMaterial({ vertexColors: true })), list.length);
+      const lights = new THREE.InstancedMesh(trafficLightGeo(kind), this.D(new THREE.MeshBasicMaterial({ vertexColors: true })), list.length);
+      list.forEach((c, k) => { c.mi = k; body.setColorAt(k, _cc.set(c.color)); }); body.instanceColor.needsUpdate = true;
+      body.frustumCulled = lights.frustumCulled = false; this.scene.add(body); this.scene.add(lights); this.tMesh[kind] = { body, lights };
+    }
+    this.carCells = new Map(); this.cwBusy = new Uint8Array(CITY.N * CITY.N * 4);
+  }
+  carPt(c, ds, o) {
+    if (c.mode === 0) {
+      const u = c.u + ds; if (u <= CITY.U1) return linkPt(c.i, c.j, c.d, u, o);
+      const s = u - CITY.U1, ni = c.i + CDX[c.d], nj = c.j + CDZ[c.d];
+      if (s <= MAN_LEN[c.m]) return manPt(ni, nj, c.d, c.m, s, o);
+      return linkPt(ni, nj, exitDir(c.d, c.m), CITY.U0 + s - MAN_LEN[c.m], o);
+    }
+    const s = c.u + ds; if (s <= MAN_LEN[c.m]) return manPt(c.i, c.j, c.d, c.m, s, o);
+    return linkPt(c.i, c.j, exitDir(c.d, c.m), CITY.U0 + s - MAN_LEN[c.m], o);
+  }
+  hashCars() {
+    const H = this.carCells; H.forEach(l => { l.length = 0; });
+    for (const c of this.cars) { const k = Math.floor(c.x / 10) * 1000 + Math.floor(c.z / 10); let l = H.get(k); if (!l) H.set(k, l = []); l.push(c); }
+    const P = this.pedCells || (this.pedCells = new Map()); P.forEach(l => { l.length = 0; });
+    for (const p of this.peds) { if (p.mode === 'car') continue; const k = Math.floor(p.x / 10) * 1000 + Math.floor(p.z / 10); let l = P.get(k); if (!l) P.set(k, l = []); l.push(p); }
+  }
+  // what blocks this point of car c's path? returns 0 nothing, 1 a car, 2 the player, 3 a person
+  blockedAt(c, x, z) {
+    const ax = Math.floor(x / 10), az = Math.floor(z / 10), rw = c.wid / 2;
+    for (let a = ax - 1; a <= ax + 1; a++) for (let b = az - 1; b <= az + 1; b++) {
+      if (c.ghostT <= 0) { const l = this.carCells.get(a * 1000 + b); if (l) for (const o of l) { if (o === c) continue; const h = o.len / 2 - o.wid / 2; if (segDist(x, z, o.x - o.hx * h, o.z - o.hz * h, o.x + o.hx * h, o.z + o.hz * h) < o.wid / 2 + rw + 0.25) { this._blk = o; return 1; } } }
+      const pl = this.pedCells.get(a * 1000 + b); if (pl) for (const p of pl) if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < (rw + 0.75) * (rw + 0.75)) return 3;
+    }
+    const P = this.pl; if (Math.abs(P.x - x) < 9 && Math.abs(P.z - z) < 9 && segDist(x, z, P.x - P.fx * 1.25, P.z - P.fz * 1.25, P.x + P.fx * 1.25, P.z + P.fz * 1.25) < 0.95 + rw + 0.3) return 2;
+    return 0;
+  }
+  updateCar(c, dt) {
+    if (c.stunT > 0) { c.stunT -= dt; c.v = Math.max(0, c.v - 14 * dt); c.brake = true; this.placeCar(c); return; }
+    if (c.ghostT > 0) c.ghostT -= dt;
+    let vt = c.vDes; const lim = g => { vt = Math.min(vt, Math.sqrt(2 * 4.2 * Math.max(0, g - 1.4))); };
+    // slow down for the turn ahead
+    if (c.m !== 0) { const toTurn = c.mode === 0 ? CITY.U1 - c.u : 0; vt = Math.min(vt, toTurn > 0 ? lerp(MAN_V[c.m], c.vDes, clamp((toTurn - 4) / 22, 0, 1)) : (c.u < MAN_LEN[c.m] ? MAN_V[c.m] : c.vDes)); }
+    // traffic light and busy crossings
+    if (c.mode === 0) {
+      const front = c.u + c.len / 2, gap = CITY.USTOP - front;
+      if (gap > -0.5 && gap < 45) {
+        const ni = c.i + CDX[c.d], nj = c.j + CDZ[c.d], st = sigState(ni, nj, c.d % 2 === 0 ? 0 : 1, this.t);
+        let stop = st === 2 || (st === 1 && gap > c.v * c.v / 7 + 0.5);
+        if (!stop && gap < 14) { const N = CITY.N, base = (ni * N + nj) * 4; stop = !!(this.cwBusy[base + (c.d + 2) % 4] || this.cwBusy[base + exitDir(c.d, c.m)]); }
+        if (stop) lim(Math.max(0, gap) + 1.4);
+      }
+    }
+    // anything on the road ahead
+    const look = 9 + c.v * 1.3 + c.v * c.v / 8.4; let why = 0, blk = null;
+    for (let s = 1; s <= look; s += 1.5) { this.carPt(c, c.len / 2 + s, _pt); const b = this.blockedAt(c, _pt.x, _pt.z); if (b) { lim(b === 2 ? s - 7 : s); why = b; blk = b === 1 ? this._blk : null; break; } }
+    const was = c.v; c.v = vt > c.v ? Math.min(vt, c.v + 2.6 * dt) : Math.max(vt, c.v - 9 * dt); c.brake = c.v < was - 0.01 || (c.v < 0.3 && vt < 0.3);
+    if (c.v < 0.3) {
+      c.waitT += dt;
+      if (why === 1 && c.waitT > 7 && blk && blk.hx * c.hx + blk.hz * c.hz < 0.5 && blk.v < 0.3) { c.ghostT = 1.6; c.waitT = 0; } // unstick a rare jam with crossing traffic, never a queue
+      if (why === 2) { c.honkT -= dt; if (c.honkT <= 0) { c.honkT = 4 + this.rng() * 3; if (Math.hypot(c.x - this.pl.x, c.z - this.pl.z) < 40) this.g.audio.carHorn(0.5); } }
+    } else c.waitT = 0;
+    // move along the planned route
+    c.u += c.v * dt;
+    if (c.mode === 0 && c.u > CITY.U1) { c.u -= CITY.U1; c.mode = 1; c.i += CDX[c.d]; c.j += CDZ[c.d]; }
+    if (c.mode === 1 && c.u > MAN_LEN[c.m]) { c.u = CITY.U0 + c.u - MAN_LEN[c.m]; c.d = exitDir(c.d, c.m); c.mode = 0; c.m = this.chooseMan(c.i + CDX[c.d], c.j + CDZ[c.d], c.d); }
+    this.placeCar(c);
+  }
+  placeCar(c) { this.carPt(c, 0, _pt); c.x = _pt.x; c.z = _pt.z; c.hx = _pt.hx; c.hz = _pt.hz; }
+  // can the camera see this car? (in front of it and not too far)
+  seen(o) { const cam = this.g.camera.position, dx = o.x - cam.x, dz = o.z - cam.z, d = Math.hypot(dx, dz); return d < 170 && dx * Math.sin(this.camYaw) + dz * Math.cos(this.camYaw) > d * 0.45; }
+  // move a far-away car, or one stuck in a queue out of sight, to a street near the player
+  relocate() {
+    const P = this.pl; let c = this.cars.find(o => o.waitT > 18 && o.stunT <= 0 && !this.seen(o));
+    if (!c) { c = this.cars[Math.floor(this.rng() * this.cars.length)]; if (Math.hypot(c.x - P.x, c.z - P.z) < 230 || c.stunT > 0) return; }
+    for (let tries = 0; tries < 12; tries++) {
+      const [i, j, d] = this.links[Math.floor(this.rng() * this.links.length)], u = lerp(CITY.U0 + 4, CITY.U1 - 8, this.rng());
+      linkPt(i, j, d, u, _pt); const dx = _pt.x - P.x, dz = _pt.z - P.z, dd = Math.hypot(dx, dz);
+      if (dd < 90 || dd > 200 || dx * P.fx + dz * P.fz > dd * 0.2) continue;
+      if (this.cars.some(o => o !== c && Math.abs(o.x - _pt.x) < 14 && Math.abs(o.z - _pt.z) < 14)) continue;
+      Object.assign(c, { mode: 0, i, j, d, u, m: this.chooseMan(i + CDX[d], j + CDZ[d], d), v: c.vDes * 0.7, waitT: 0, ghostT: 0 }); this.placeCar(c); return;
+    }
+  }
+  drawTraffic() {
+    for (const kind in this.tMesh) {
+      const M = this.tMesh[kind];
+      for (const c of this.cars) { if (c.kind !== kind) continue; _cq.setFromAxisAngle(_cy, Math.atan2(-c.hx, -c.hz)); _cm.compose(_cp.set(c.x, 0, c.z), _cq, _cs.set(1, 1, 1)); M.body.setMatrixAt(c.mi, _cm); M.lights.setMatrixAt(c.mi, _cm); }
+      M.body.instanceMatrix.needsUpdate = true; M.lights.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /* ---------- people ---------- */
+  loopPt(p, t, lat, o) { // a point on the pavement loop around block (bi, bj); t in metres, 50 per side
+    const x0 = cR(p.bi) + CITY.PO, x1 = cR(p.bi + 1) - CITY.PO, z0 = cR(p.bj) + CITY.PO, z1 = cR(p.bj + 1) - CITY.PO, k = Math.floor(t / 50) % 4, f = t - Math.floor(t / 50) * 50;
+    if (k === 0) { o.x = x0 + f; o.z = z0 - lat; o.hx = 1; o.hz = 0; } else if (k === 1) { o.x = x1 + lat; o.z = z0 + f; o.hx = 0; o.hz = 1; }
+    else if (k === 2) { o.x = x1 - f; o.z = z1 + lat; o.hx = -1; o.hz = 0; } else { o.x = x0 - lat; o.z = z1 - f; o.hx = 0; o.hz = -1; }
+    return o;
+  }
+  buildPeople() {
+    const r = mulberry32(4242), n = this.low ? 44 : 72, peds = this.peds = [];
+    const make = (mode, o) => { const kid = mode === 'walk' && r() < 0.14, p = Object.assign({ mode, bi: 0, bj: 0, t: 0, dir: 1, lat: 0, v: 1.3, x: 0, z: 0, yaw: 0, ph: r() * TAU, sc: kid ? 0.7 : 0.94 + r() * 0.12, ox: 0, oz: 0, hopT: 0, bangT: 0, waitT: 0, shirt: pick(r, PED.shirts), pants: pick(r, PED.pants), skin: pick(r, PED.skin), hair: pick(r, PED.hair), seed: r() * 10, alert: !kid && r() < 0.4 }, o); peds.push(p); return p; };
+    this.fare = make('fare', { shirt: '#ffffff', pants: '#1a237e' });
+    for (const w of this.workers) make('work', { x: w.x, z: w.z, yaw: w.yaw, shirt: '#ff7a1a', pants: '#2d3a55', hair: '#ffd21a', sc: 1 });
+    for (let k = 0; k < n; k++) { const b = this.blocks[Math.floor(r() * this.blocks.length)]; make('walk', { bi: b.bi, bj: b.bj, t: r() * 200, dir: r() < 0.5 ? 1 : -1, lat: (r() - 0.5) * 1.6, v: 1.05 + r() * 0.5 }); }
+    for (const p of peds) if (p.mode === 'walk') { this.loopPt(p, p.t, p.lat, _pt); p.x = _pt.x; p.z = _pt.z; }
+    const parts = [['leg', Gx.box(0.15, 0.82, 0.17, 0, -0.41, 0), 2], ['torso', Gx.box(0.42, 0.6, 0.24, 0, 0.3, 0), 1], ['arm', Gx.box(0.12, 0.62, 0.14, 0, -0.29, 0), 2], ['head', Gx.box(0.25, 0.27, 0.25, 0, 0.135, 0), 1], ['hair', Gx.box(0.28, 0.12, 0.28, 0, 0.06, 0), 1]];
+    this.pm = {};
+    for (const [name, geo, per] of parts) {
+      const m = new THREE.InstancedMesh(this.D(geo), this.D(new THREE.MeshLambertMaterial({ color: '#ffffff' })), peds.length * per);
+      peds.forEach((p, k) => { const col = name === 'leg' ? p.pants : name === 'head' ? p.skin : name === 'hair' ? p.hair : p.shirt; for (let q = 0; q < per; q++) m.setColorAt(k * per + q, _cc.set(col)); });
+      m.instanceColor.needsUpdate = true; m.frustumCulled = false; this.scene.add(m); this.pm[name] = m;
+    }
+    this.bangs = []; for (let k = 0; k < 4; k++) { const s = bangSprite(this.D); this.scene.add(s); this.bangs.push(s); }
+  }
+  updatePed(p, dt) {
+    const N = CITY.N;
+    if (p.hopT > 0) p.hopT -= dt; else { p.ox *= Math.exp(-0.6 * dt); p.oz *= Math.exp(-0.6 * dt); }
+    if (p.bangT > 0) p.bangT -= dt;
+    if (p.mode === 'walk') {
+      if (p.hopT > 0) return;
+      const before = p.t; let t = before + p.dir * p.v * dt; t = ((t % 200) + 200) % 200; p.t = t;
+      const kb = Math.floor(before / 50), ka = Math.floor(t / 50);
+      if (ka !== kb) {
+        const w = p.dir > 0 ? kb : (kb + 2) % 4, nb = [p.bi + CDX[w], p.bj + CDZ[w]];
+        if (nb[0] >= 0 && nb[1] >= 0 && nb[0] < N - 1 && nb[1] < N - 1 && this.rng() < 0.32) {
+          const corner = p.dir > 0 ? ka * 50 : kb * 50; this.loopPt(p, corner % 200, 0, _pt);
+          const mx = _pt.x + CDX[w] * 7, mz = _pt.z + CDZ[w] * 7, ix = cIdx(mx), jz = cIdx(mz), dx = mx - cR(ix), dz = mz - cR(jz);
+          p.cross = { w, x0: _pt.x + CDX[w] * 1.2, z0: _pt.z + CDZ[w] * 1.2, ix, jz, side: dx > 3 ? 0 : dx < -3 ? 2 : dz > 3 ? 1 : 3, axis: w % 2 === 0 ? 0 : 1, s: 0, nb };
+          p.mode = 'wait'; p.waitT = 0; p.x = p.cross.x0 + p.lat * 0.3 * CDX[cLeft(w)]; p.z = p.cross.z0 + p.lat * 0.3 * CDZ[cLeft(w)]; p.yaw = Math.atan2(CDX[w], CDZ[w]); return;
+        }
+      }
+      this.loopPt(p, t, p.lat, _pt); p.x = _pt.x; p.z = _pt.z; p.yaw = Math.atan2(_pt.hx * p.dir, _pt.hz * p.dir); p.ph += p.v * dt * 5.4;
+    } else if (p.mode === 'wait') {
+      const c = p.cross; p.waitT += dt;
+      if (sigU(c.ix, c.jz, c.axis, this.t) < 3.5 && !this.carOnCrossing(c)) { p.mode = 'cross'; c.s = 0; }
+      else if (p.waitT > 40) { p.mode = 'walk'; }
+    } else if (p.mode === 'cross') {
+      const c = p.cross; if (p.hopT <= 0) { c.s += 1.75 * dt; p.ph += 1.75 * dt * 5.4; }
+      this.cwBusy[(c.ix * N + c.jz) * 4 + c.side] = 1;
+      p.x = c.x0 + CDX[c.w] * c.s; p.z = c.z0 + CDZ[c.w] * c.s;
+      if (c.s >= 12.8) { p.bi = c.nb[0]; p.bj = c.nb[1]; p.t = p.dir > 0 ? 50 * c.w : (50 * (((c.w + 2) % 4) + 1)) % 200; p.mode = 'walk'; }
+    } else if (p.mode === 'leave') {
+      p.t = ((p.t + p.dir * 1.3 * dt) % 200 + 200) % 200; this.loopPt(p, p.t, 0.4, _pt); p.x = _pt.x; p.z = _pt.z; p.yaw = Math.atan2(_pt.hx * p.dir, _pt.hz * p.dir); p.ph += 1.3 * dt * 5.4;
+    }
+  }
+  carOnCrossing(c) {
+    const cx = cR(c.ix) + CDX[c.side] * 7, cz = cR(c.jz) + CDZ[c.side] * 7;
+    for (const o of this.cars) if (Math.abs(o.x - cx) < 7.5 && Math.abs(o.z - cz) < 7.5 && segDist(cx, cz, o.x - o.hx * (o.len / 2), o.z - o.hz * (o.len / 2), o.x + o.hx * (o.len / 2), o.z + o.hz * (o.len / 2)) < 3) return true;
+    return false;
+  }
+  drawPeople() {
+    const M = this.pm, A = { leg: M.leg.instanceMatrix.array, torso: M.torso.instanceMatrix.array, arm: M.arm.instanceMatrix.array, head: M.head.instanceMatrix.array, hair: M.hair.instanceMatrix.array };
+    const put = (arr, idx, p, px, py, pz, a, b) => { // part pivot (px,py,pz) in body space, swing a about x, b about z
+      const e = idx * 16, sc = p.mode === 'car' ? 0 : p.sc, cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      const r00 = cy * cb + sy * sa * sb, r01 = -cy * sb + sy * sa * cb, r02 = sy * ca, r10 = ca * sb, r11 = ca * cb, r12 = -sa, r20 = -sy * cb + cy * sa * sb, r21 = sy * sb + cy * sa * cb, r22 = cy * ca;
+      arr[e] = r00 * sc; arr[e + 1] = r10 * sc; arr[e + 2] = r20 * sc; arr[e + 3] = 0; arr[e + 4] = r01 * sc; arr[e + 5] = r11 * sc; arr[e + 6] = r21 * sc; arr[e + 7] = 0;
+      arr[e + 8] = r02 * sc; arr[e + 9] = r12 * sc; arr[e + 10] = r22 * sc; arr[e + 11] = 0;
+      arr[e + 12] = p.x + p.ox + sc * (cy * px + sy * pz); arr[e + 13] = p.y + sc * py; arr[e + 14] = p.z + p.oz + sc * (-sy * px + cy * pz); arr[e + 15] = 1;
+    };
+    const T = this.t;
+    this.peds.forEach((p, k) => {
+      const moving = p.mode === 'walk' || p.mode === 'cross' || p.mode === 'leave', sw = moving && p.hopT <= 0 ? Math.sin(p.ph) * 0.55 : 0;
+      p.y = this.groundY(p.x + p.ox, p.z + p.oz) + (p.hopT > 0 ? Math.sin(clamp(p.hopT / 0.35, 0, 1) * Math.PI) * 0.35 : 0);
+      let la = -sw * 0.9, ra = sw * 0.9, lb = -0.08, rb = 0.08;
+      if (p.mode === 'fare') { ra = 0; rb = 2.6 + Math.sin(T * 8) * 0.35; }
+      if (p.mode === 'work') { const h = Math.sin(T * 6.5 + p.seed); la = ra = -1.0 + h * 0.55; lb = 0.25; rb = -0.25; }
+      if (p.bangT > 0 && p.mode !== 'fare') { la = ra = 0; lb = -2.6; rb = 2.6; }
+      put(A.leg, k * 2, p, -0.1, 0.84, 0, sw, 0); put(A.leg, k * 2 + 1, p, 0.1, 0.84, 0, -sw, 0);
+      put(A.torso, k, p, 0, 0.84, 0, p.mode === 'work' ? 0.35 : 0, 0);
+      put(A.arm, k * 2, p, -0.28, 1.42, 0, la, lb); put(A.arm, k * 2 + 1, p, 0.28, 1.42, 0, ra, rb);
+      put(A.head, k, p, 0, 1.46, p.mode === 'work' ? 0.12 : 0, 0, 0); put(A.hair, k, p, 0, 1.67, p.mode === 'work' ? 0.12 : 0, 0, 0);
+    });
+    for (const m of Object.values(M)) m.instanceMatrix.needsUpdate = true;
+    // "!" bubbles over startled people, nearest first
+    let n = 0; for (const p of this.peds) { if (p.bangT > 0 && n < this.bangs.length) { const s = this.bangs[n++]; s.visible = true; s.position.set(p.x + p.ox, p.y + 2.25 * p.sc, p.z + p.oz); } }
+    for (; n < this.bangs.length; n++) this.bangs[n].visible = false;
+  }
+  startle(p, fromX, fromZ, far) {
+    let dx = p.x + p.ox - fromX, dz = p.z + p.oz - fromZ; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    p.ox += dx * far; p.oz += dz * far; p.hopT = 0.35; p.bangT = 1.4;
+  }
+
+  /* ---------- coins, markers ---------- */
+  buildCoins() {
+    const geo = cachedGeo('coin', () => { const g = new THREE.CylinderGeometry(0.72, 0.72, 0.15, 20); g.rotateX(Math.PI / 2); return g; });
+    const mat = this.D(new THREE.MeshStandardMaterial({ color: '#ffcc33', metalness: 0.85, roughness: 0.25, emissive: new THREE.Color('#8a5a00'), emissiveIntensity: 0.6, envMap: this.env, envMapIntensity: 1.2 }));
+    this.coins = []; for (let k = 0; k < 10; k++) { const g = { pts: [] }; this.placeCoinRow(g); }
+    this.coinMesh = new THREE.InstancedMesh(geo, mat, this.coins.length); this.coinMesh.frustumCulled = false; this.scene.add(this.coinMesh);
+  }
+  placeCoinRow() {
+    let i, j, d, u; do { [i, j, d] = this.links[Math.floor(this.rng() * this.links.length)]; u = lerp(14, 40, this.rng()); linkPt(i, j, d, u, _pt); } while (Math.hypot(_pt.x + 2.5, _pt.z - 34) < 45);
+    for (let k = 0; k < 3; k++) { linkPt(i, j, d, u + k * 3.2, _pt); this.coins.push({ x: _pt.x, z: _pt.z, taken: false, t: 0, ph: this.rng() * TAU }); }
+  }
+  respawnCoin(c) { const [i, j, d] = this.links[Math.floor(this.rng() * this.links.length)]; linkPt(i, j, d, lerp(14, 46, this.rng()), _pt); c.x = _pt.x; c.z = _pt.z; c.taken = false; }
+  buildMarkers() {
+    const D = this.D, S = this.scene;
+    const ring = (col) => { const g = D(new THREE.RingGeometry(2.3, 3.1, 40)); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, D(new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, depthWrite: false }))); m.visible = false; S.add(m); return m; };
+    this.pickRing = ring('#22e06a'); this.dropRing = ring('#ffc928');
+    const pg = D(new THREE.OctahedronGeometry(0.55)); this.pin = new THREE.Mesh(pg, D(new THREE.MeshBasicMaterial({ color: '#22e06a' }))); this.pin.scale.set(1, 1.6, 1); S.add(this.pin);
+    const bg = D(new THREE.CylinderGeometry(1.5, 1.5, 70, 20, 1, true)); this.beam = new THREE.Mesh(bg, D(new THREE.MeshBasicMaterial({ color: '#ffc928', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }))); this.beam.visible = false; S.add(this.beam);
+  }
+  // a pavement spot by a road: block b, side k (0 north ... 3 west), f metres along it
+  spot(b, k, f) {
+    const p = { bi: b.bi, bj: b.bj }; this.loopPt(p, k * 50 + f, 0, _pt);
+    const nx = [0, 1, 0, -1][k], nz = [-1, 0, 1, 0][k], rx = _pt.x + nx * 7, rz = _pt.z + nz * 7;
+    return { x: rx - nx * 5.9, z: rz - nz * 5.9, rx: rx - nx * 2.6, rz: rz - nz * 2.6, yaw: Math.atan2(nx, nz) };
+  }
+  randomSpot(okFn) {
+    for (let k = 0; k < 60; k++) { const b = this.blocks[Math.floor(this.rng() * this.blocks.length)], s = this.spot(b, Math.floor(this.rng() * 4), 9 + this.rng() * 32); if (okFn(s)) return s; }
+    return this.spot(this.blocks[0], 0, 25);
+  }
+  newFare() {
+    const P = this.pl || { x: -2.5, z: 34 }, f = this.fare;
+    const s = this.randomSpot(s => { const d = Math.hypot(s.x - P.x, s.z - P.z); return d > 70 && d < 220 && !this.nearWorks(s.rx, s.rz); });
+    this.job = { stage: 'pick', s, d: null, pay: 0 }; this.rideClean = true;
+    f.mode = 'fare'; f.x = s.x; f.z = s.z; f.ox = f.oz = 0; f.yaw = s.yaw; f.bangT = 0;
+    this.pickRing.visible = true; this.pickRing.position.set(s.rx, 0.06, s.rz); this.dropRing.visible = false; this.beam.visible = false; this.pin.visible = true;
+  }
+  nearWorks(x, z) { return this.workers.some(w => Math.abs(w.x - x) < 30 && Math.abs(w.z - z) < 30); }
+  updateJob(dt) {
+    const J = this.job, P = this.pl, f = this.fare, A = this.g.audio, ui = this.g.ui; if (!J) return;
+    const pr = this.pickRing, t = this.t;
+    if (J.stage === 'pick') {
+      pr.scale.setScalar(1 + Math.sin(t * 4) * 0.06); this.pin.position.set(f.x, 2.75 + Math.sin(t * 3) * 0.18, f.z); this.pin.rotation.y = t * 2;
+      if (Math.hypot(P.x - J.s.rx, P.z - J.s.rz) < 7.5 && Math.abs(P.v) < 2.5 && this.state === 'drive') {
+        const dd = this.randomSpot(s => Math.abs(s.x - J.s.x) + Math.abs(s.z - J.s.z) > 170 && !this.nearWorks(s.rx, s.rz));
+        J.d = dd; J.stage = 'drop'; J.pay = 12 + Math.round((Math.abs(dd.x - J.s.x) + Math.abs(dd.z - J.s.z)) / 10); this.rideClean = true;
+        f.mode = 'car'; pr.visible = false; this.pin.visible = false;
+        this.dropRing.visible = true; this.dropRing.position.set(dd.rx, 0.06, dd.rz); this.beam.visible = true; this.beam.position.set(dd.rx, 35, dd.rz);
+        ui.banner('HOP IN!', 'Drive to the gold marker'); A.pickup();
+      }
+    } else if (J.stage === 'drop') {
+      this.dropRing.scale.setScalar(1 + Math.sin(t * 4) * 0.06);
+      if (Math.hypot(P.x - J.d.rx, P.z - J.d.rz) < 7.5 && Math.abs(P.v) < 2.5 && this.state === 'drive') {
+        const pay = Math.round(J.pay * (this.rideClean ? 1.5 : 1)); this.rides++; if (this.rideClean) this.cleanRides++;
+        this.rideCoins += pay; this.bank(pay); this.dropRing.visible = false; this.beam.visible = false;
+        ui.banner('+' + pay + ' COINS', this.rideClean ? 'Careful driving bonus!' : 'Ride complete'); A.bigCoin(); ui.celebrate(true);
+        f.mode = 'leave'; f.x = J.d.x; f.z = J.d.z; f.ox = f.oz = 0;
+        const b = this.blocks.reduce((a, q) => { const dq = Math.hypot((q.x0 + q.x1) / 2 - J.d.x, (q.z0 + q.z1) / 2 - J.d.z); return dq < a[0] ? [dq, q] : a; }, [1e9, null])[1];
+        f.bi = b.bi; f.bj = b.bj; let best = 0, bd = 1e9; for (let tt = 0; tt < 200; tt += 1) { this.loopPt(f, tt, 0.4, _pt); const dq = Math.hypot(_pt.x - J.d.x, _pt.z - J.d.z); if (dq < bd) { bd = dq; best = tt; } } f.t = best; f.dir = this.rng() < 0.5 ? 1 : -1;
+        J.stage = 'next'; J.wait = 3;
+      }
+    } else if (J.stage === 'next') { J.wait -= dt; if (J.wait <= 0) this.newFare(); }
+  }
+  bank(n) { SAVE.coins += n; this.saveT = 0.01; }
+
+  /* ---------- the player's car ---------- */
+  buildPlayer() {
+    const cfg = Object.assign({}, SAVE.equip), car = new Car(cfg, this.env, { physical: true }); this.scene.add(car.group);
+    const st = carStats(cfg);
+    this.pl = { car, stats: st, x: -2.5, z: 34, h: Math.PI, fx: 0, fz: -1, v: 0, steer: 0, y: 0, roll: 0, invT: 0, revT: 0, inBox: false, axis: 1, hornWas: false, speed: 0, nitroOn: false, boostT: 0, top: clamp(st.top * 0.5, 24, 34), acc: clamp(st.acc * 0.42, 5.5, 9) };
+    this.player = this.pl;
+  }
+  groundY(x, z) {
+    const N = CITY.N, ix = cIdx(x), jz = cIdx(z);
+    const onRoadX = Math.abs(x - cR(clamp(ix, 0, N - 1))) < CITY.CW && Math.abs(z) < CITY.MAX + CITY.CW, onRoadZ = Math.abs(z - cR(clamp(jz, 0, N - 1))) < CITY.CW && Math.abs(x) < CITY.MAX + CITY.CW;
+    return onRoadX || onRoadZ ? 0 : 0.15;
+  }
+  updatePlayer(dt, inp) {
+    const P = this.pl, alive = this.state === 'drive';
+    const target = alive ? inp.steer : 0;
+    P.steer = Tilt.active() ? target : approach(P.steer, target, dt * (Math.abs(target) > Math.abs(P.steer) ? 3.4 : 5.5));
+    const v = P.v, av = Math.abs(v), gas = alive && inp.gas, brake = alive && inp.brake;
+    let a;
+    if (gas && !brake) { a = v < -0.3 ? 14 : P.acc * Math.pow(Math.max(0, 1 - v / P.top), 0.7); P.revT = 0; }
+    else if (brake) { if (v > 0.3) { a = -14; P.revT = 0; } else { P.revT += dt; a = P.revT > 0.3 ? -5 * Math.max(0, 1 + v / 7) : -v * 8; } }
+    else a = -Math.sign(v) * Math.min(av / Math.max(dt, 1e-3), 1.2 + av * 0.04);
+    if (!alive) a = -Math.sign(v) * Math.min(av / Math.max(dt, 1e-3), 9);
+    P.v = clamp(v + a * dt, -7, P.top);
+    const maxSt = 0.62 / (1 + P.v * P.v / 220), delta = P.steer * maxSt;
+    P.h -= P.v * Math.tan(delta) / 2.6 * dt;
+    P.fx = Math.sin(P.h); P.fz = Math.cos(P.h);
+    P.x += P.fx * P.v * dt; P.z += P.fz * P.v * dt; this.dist += Math.abs(P.v) * dt;
+    if (P.invT > 0) P.invT -= dt;
+    // horn
+    const horn = alive && (inp.drift || Input.keys.has('KeyH'));
+    if (horn && !P.hornWas) { this.g.audio.carHorn(1); for (const p of this.peds) if ((p.mode === 'walk' || p.mode === 'wait') && Math.hypot(p.x - P.x, p.z - P.z) < 9) p.bangT = 1; }
+    P.hornWas = horn;
+    this.collideStatic(dt);
+    this.checkRedLight();
+  }
+  collideStatic() {
+    const P = this.pl, A = this.g.audio; let worst = 0;
+    for (const k of [-1.3, 1.3]) {
+      for (const o of this.staticNear(P.x + P.fx * k, P.z + P.fz * k)) {
+        const cx = P.x + P.fx * k, cz = P.z + P.fz * k; let dx, dz, d, pen;
+        if (o.b) {
+          const qx = clamp(cx, o.x0, o.x1), qz = clamp(cz, o.z0, o.z1); dx = cx - qx; dz = cz - qz; d = Math.hypot(dx, dz);
+          if (d >= 1.0) continue;
+          if (d < 1e-4) { const m = [cx - o.x0, o.x1 - cx, cz - o.z0, o.z1 - cz], i = m.indexOf(Math.min(...m)); dx = [-1, 1, 0, 0][i]; dz = [0, 0, -1, 1][i]; pen = m[i] + 1.0; }
+          else { dx /= d; dz /= d; pen = 1.0 - d; }
+        } else {
+          dx = cx - o.x; dz = cz - o.z; d = Math.hypot(dx, dz); if (d >= 1.0 + o.r) continue;
+          if (d < 1e-4) { dx = 1; dz = 0; d = 1e-4; } dx /= d; dz /= d; pen = 1.0 + o.r - d;
+        }
+        P.x += dx * pen; P.z += dz * pen;
+        const into = -(P.fx * dx + P.fz * dz) * Math.sign(P.v || 1);
+        if (into > 0) { worst = Math.max(worst, Math.abs(P.v) * into); P.v *= 1 - 0.85 * into; }
+      }
+    }
+    if (worst > 3.5 && !this.bumpT) { A.bump(clamp(worst / 12, 0.3, 1.3)); this.shake = Math.max(this.shake, clamp(worst / 14, 0.15, 0.6)); this.bumpT = 0.4; }
+  }
+  checkRedLight() {
+    const P = this.pl, i = cIdx(P.x), j = cIdx(P.z);
+    const inBox = cIn(i, j) && Math.abs(P.x - cR(i)) < CITY.CW && Math.abs(P.z - cR(j)) < CITY.CW;
+    if (!inBox) P.axis = Math.abs(P.z - cR(clamp(j, 0, CITY.N - 1))) < CITY.CW ? 0 : Math.abs(P.x - cR(clamp(i, 0, CITY.N - 1))) < CITY.CW ? 1 : -1;
+    else if (!P.inBox && this.state === 'drive') {
+      const vx = P.fx * P.v, vz = P.fz * P.v, ax = Math.abs(vx) > Math.abs(vz) ? 0 : 1;
+      if (Math.abs(P.v) > 4 && ax === P.axis && sigState(i, j, ax, this.t) === 2) {
+        this.redLights++; this.rideClean = false; this.g.ui.banner('RED LIGHT!', this.job && this.job.stage === 'drop' ? 'No careful-driving bonus this ride' : 'Stop when the light is red'); this.g.audio.deny();
+      }
+    }
+    P.inBox = inBox;
+  }
+  collideMoving() {
+    const P = this.pl, A = this.g.audio;
+    const p0x = P.x - P.fx * 1.25, p0z = P.z - P.fz * 1.25, p1x = P.x + P.fx * 1.25, p1z = P.z + P.fz * 1.25;
+    for (const c of this.cars) {
+      if (Math.abs(c.x - P.x) > 10 || Math.abs(c.z - P.z) > 10) continue;
+      const h = c.len / 2 - c.wid / 2, R = 0.95 + c.wid / 2;
+      segSeg(p0x, p0z, p1x, p1z, c.x - c.hx * h, c.z - c.hz * h, c.x + c.hx * h, c.z + c.hz * h, _ss);
+      if (_ss.d >= R) continue;
+      let nx = _ss.ax - _ss.bx, nz = _ss.az - _ss.bz; const d = _ss.d || 1e-4; nx /= d; nz /= d;
+      const rvx = P.fx * P.v - c.hx * c.v, rvz = P.fz * P.v - c.hz * c.v, closing = -(rvx * nx + rvz * nz);
+      P.x += nx * (R - d); P.z += nz * (R - d);
+      if (closing > 2.2 && this.state === 'drive') this.crash('car', c, _ss.bx, _ss.bz, closing);
+      else { const into = -(P.fx * nx + P.fz * nz) * Math.sign(P.v || 1); if (into > 0) P.v *= 1 - 0.7 * into; }
+    }
+    for (const p of this.peds) {
+      if (p.mode === 'car') continue; const px = p.x + p.ox, pz = p.z + p.oz;
+      if (Math.abs(px - P.x) > 6 || Math.abs(pz - P.z) > 6) continue;
+      const d = segDist(px, pz, p0x, p0z, p1x, p1z);
+      // people jump aside when a car comes at them
+      if (p.alert && Math.abs(P.v) > 3 && Math.abs(P.v) < 12 && p.hopT <= 0 && (p.mode === 'walk' || p.mode === 'wait' || p.mode === 'cross')) { const ahead = (px - P.x) * P.fx + (pz - P.z) * P.fz, side = (px - P.x) * -P.fz + (pz - P.z) * P.fx; if (ahead * Math.sign(P.v) > 1.5 && ahead * Math.sign(P.v) < 3.6 + Math.abs(P.v) * 0.25 && Math.abs(side) < 1.6) { p.ox += -P.fz * Math.sign(side || 1) * 1.6; p.oz += P.fx * Math.sign(side || 1) * 1.6; p.hopT = 0.35; p.bangT = 1.4; } }
+      if (d < 0.95 + 0.3) {
+        if (Math.abs(P.v) > 1.5 && this.state === 'drive') this.crash('person', p, px, pz, Math.abs(P.v));
+        else this.startle(p, P.x, P.z, 0.6);
+      }
+    }
+  }
+  crash(kind, who, x, z, speed) {
+    const P = this.pl, A = this.g.audio, ui = this.g.ui;
+    if (kind === 'car') { who.stunT = 2.4; who.v = 0; who.honkT = 0.5; }
+    else this.startle(who, P.x, P.z, 1.6);
+    if (P.invT > 0) { P.v *= 0.3; return; }
+    P.invT = 2.4; P.v = kind === 'car' ? -P.v * 0.25 : P.v * 0.1; this.hearts--; this.crashes++; this.rideClean = false;
+    A.bump(1.5); A.crash(); this.shake = 1; this.flash = 0.8;
+    for (let k = 0; k < 16; k++) this.fxAdd.emit(x, 0.8, z, (Math.random() - 0.5) * 8, 2 + Math.random() * 4, (Math.random() - 0.5) * 8, 0.45, 0.32, 0.05, 1, 0.82, 0.35, 1, 12, 1);
+    for (let k = 0; k < 8; k++) this.fxSmoke.emit(x, 0.6, z, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 1.2, 0.8, 2.6, 0.75, 0.75, 0.78, 0.5, -0.5, 1.5);
+    if (this.hearts <= 0) { this.state = 'over'; this.stateT = 0; ui.banner('DRIVE OVER', kind === 'car' ? 'Too many crashes' : 'Always watch out for people'); A.lose(); }
+    else ui.banner(kind === 'car' ? 'CRASH!' : 'WATCH OUT!', kind === 'car' ? this.hearts + (this.hearts === 1 ? ' heart' : ' hearts') + ' left' : 'Be careful of people · ' + this.hearts + (this.hearts === 1 ? ' heart' : ' hearts') + ' left');
+    this.saveT = 0.01;
+  }
+
+  /* ---------- per frame ---------- */
+  update(dt, inp) {
+    if (this.paused) return;
+    this.t += dt; this.stateT += dt; if (this.bumpT) this.bumpT = Math.max(0, this.bumpT - dt);
+    this.cwBusy.fill(0);
+    for (const p of this.peds) if (p.mode === 'cross') this.cwBusy[(p.cross.ix * CITY.N + p.cross.jz) * 4 + p.cross.side] = 1;
+    this.updatePlayer(dt, inp);
+    this.hashCars();
+    for (const c of this.cars) this.updateCar(c, dt);
+    for (const p of this.peds) this.updatePed(p, dt);
+    this.collideMoving();
+    this.relocT -= dt; if (this.relocT <= 0) { this.relocT = 0.35; this.relocate(); }
+    this.updateCoins(dt); this.updateJob(dt); this.updateSignals(false);
+    this.placePlayer(dt); this.drawTraffic(); this.drawPeople();
+    this.fxAdd.update(dt); this.fxSmoke.update(dt);
+    this.updateCamera(dt); this.sky.follow(this.g.camera);
+    // audio
+    const A = this.g.audio, P = this.pl, sp = Math.abs(P.v), top = P.top, gear = Math.min(4, Math.floor(sp / (top / 4.4))), rpm = clamp((sp - gear * top / 4.4) / (top / 4.4), 0, 1) * 0.75 + gear * 0.06;
+    A.engineUpdate(rpm, inp.gas && this.state === 'drive' ? 1 : 0.2, 0, clamp(sp / 60, 0, 1) * 0.5);
+    if (this.saveT > 0) { this.saveT -= dt; if (this.saveT <= 0) persist(); }
+    this.hudT -= dt; if (this.hudT <= 0) { this.hudT = 1 / 15; this.g.ui.cityHud(this); }
+    if (this.state === 'over' && this.stateT > 2 && !this.resultsShown) { this.resultsShown = true; this.g.endCity(this); }
+  }
+  updateCoins(dt) {
+    const P = this.pl, m = this.coinMesh, A = this.g.audio;
+    this.coinT -= dt; if (this.coinT <= 0) this.coinCombo = 0;
+    this.coins.forEach((c, k) => {
+      if (c.taken) { c.t -= dt; if (c.t <= 0) this.respawnCoin(c); _cm.makeScale(0, 0, 0); m.setMatrixAt(k, _cm); return; }
+      if (Math.abs(c.x - P.x) < 2.2 && Math.abs(c.z - P.z) < 2.2 && Math.hypot(c.x - P.x, c.z - P.z) < 2.0) { c.taken = true; c.t = 25; this.streetCoins++; this.bank(1); A.coin(this.coinCombo); this.coinCombo++; this.coinT = 1.2; }
+      _cq.setFromAxisAngle(_cy, this.t * 3.2 + c.ph); _cm.compose(_cp.set(c.x, 1.0 + Math.sin(this.t * 2 + c.ph) * 0.12, c.z), _cq, _cs.set(1, 1, 1)); m.setMatrixAt(k, _cm);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }
+  placePlayer(dt) {
+    const P = this.pl, car = P.car;
+    P.y = damp(P.y, this.groundY(P.x, P.z), 16, dt); P.speed = P.v;
+    car.group.position.set(P.x, P.y, P.z); car.group.rotation.set(0, P.h + Math.PI, 0);
+    P.roll = damp(P.roll, clamp(-P.steer * P.v * 0.0035, -0.05, 0.05), 6, dt); car.root.rotation.set(0, 0, P.roll);
+    car.update(dt, P.v, P.steer, (this.state === 'drive' && Input.touch.brake) || Input.keys.has('ArrowDown') || Input.keys.has('KeyS') || this.state === 'over', false);
+    car.pool.visible = !!car.glowHex; car.group.visible = P.invT <= 0 || Math.floor(P.invT * 10) % 2 === 0;
+  }
+  camInit() { const P = this.pl; this.camYaw = P.h; this.camReady = false; this.lookPt = new THREE.Vector3(); }
+  updateCamera(dt) {
+    const cam = this.g.camera, P = this.pl, tall = innerHeight > innerWidth * 1.05, sp = Math.max(0, P.v);
+    let dy = P.h - this.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.camYaw += dy * (1 - Math.exp(-dt * (P.v < -1 ? 1.5 : 4.2)));
+    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw), dist = 7.4 + sp * 0.05 + (tall ? 1.6 : 0), h = 2.9 + sp * 0.02 + (tall ? 0.7 : 0);
+    let cx = P.x - fx * dist, cz = P.z - fz * dist;
+    // keep the camera out of buildings: pull it in toward the car
+    for (let k = 0; k < 6; k++) { let inside = false; for (const o of this.staticNear(cx, cz)) if (o.b && cx > o.x0 - 0.4 && cx < o.x1 + 0.4 && cz > o.z0 - 0.4 && cz < o.z1 + 0.4) { inside = true; break; } if (!inside) break; cx = lerp(cx, P.x, 0.3); cz = lerp(cz, P.z, 0.3); }
+    const camY = P.y + h; for (let k = 0; k < 6; k++) { let inside = false; for (const c of this.cars) { if (Math.abs(c.x - cx) > 8 || Math.abs(c.z - cz) > 8 || camY > (c.kind === 'bus' || c.kind === 'truck' ? 3.9 : c.kind === 'van' ? 2.7 : 2.2)) continue; const hh = c.len / 2; if (segDist(cx, cz, c.x - c.hx * hh, c.z - c.hz * hh, c.x + c.hx * hh, c.z + c.hz * hh) < c.wid / 2 + 0.5) { inside = true; break; } } if (!inside) break; cx = lerp(cx, P.x, 0.3); cz = lerp(cz, P.z, 0.3); }
+    _cp.set(cx, camY, cz);
+    if (!this.camReady) { cam.position.copy(_cp); this.camReady = true; } else cam.position.lerp(_cp, 1 - Math.exp(-dt * 10));
+    _cs.set(P.x + fx * 6, P.y + 1.3, P.z + fz * 6); if (this.lookPt.lengthSq() === 0) this.lookPt.copy(_cs); else this.lookPt.lerp(_cs, 1 - Math.exp(-dt * 12));
+    cam.lookAt(this.lookPt);
+    if (this.shake > 0) { const k = this.shake * (REDUCED ? 0.08 : 0.3); cam.position.x += (Math.random() - 0.5) * k; cam.position.y += (Math.random() - 0.5) * k; cam.position.z += (Math.random() - 0.5) * k; this.shake = Math.max(0, this.shake - dt * 1.8); }
+    this.curFov = damp(this.curFov, 60 + clamp(sp / 30, 0, 1) * 8, 4, dt); this.g.setRaceProjection(this.curFov);
+  }
+
+  /* ---------- minimap: north up, centred on the car ---------- */
+  buildMinimap() {
+    const S = 0.75, E = CITY.EDGE + 6, W = Math.ceil(E * 2 * S), c = this.mmFull = mkCanvas(W, W), g = c.getContext('2d');
+    const X = x => (x + E) * S;
+    g.fillStyle = '#4a4d55'; g.fillRect(0, 0, W, W);
+    for (const b of this.blocks) { g.fillStyle = b.park ? '#5f9e46' : '#24272e'; g.fillRect(X(b.x0), X(b.z0), (b.x1 - b.x0) * S, (b.z1 - b.z0) * S); }
+    g.fillStyle = '#24272e'; const M = CITY.MAX + CITY.CW; g.fillRect(0, 0, W, X(-M)); g.fillRect(0, X(M), W, W); g.fillRect(0, 0, X(-M), W); g.fillRect(X(M), 0, W, W);
+    g.strokeStyle = '#ff7a1a'; g.lineWidth = 3; for (const w of this.works) { linkPt(w.i, w.j, w.d, 19, _pt); const a = [X(_pt.x), X(_pt.z)]; linkPt(w.i, w.j, w.d, 41, _pt); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(X(_pt.x), X(_pt.z)); g.stroke(); }
+    this.mmS = S; this.mmE = E;
+  }
+  drawMinimap(cv) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, S = this.mmS, E = this.mmE, P = this.pl, R = 150;
+    g.save(); g.clearRect(0, 0, W, H); g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 2, 0, TAU); g.clip();
+    const k = W / (R * 2 * S); g.setTransform(k, 0, 0, k, W / 2 - (P.x + E) * S * k, H / 2 - (P.z + E) * S * k); g.drawImage(this.mmFull, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const toMap = (x, z) => [W / 2 + (x - P.x) * W / (R * 2), H / 2 + (z - P.z) * H / (R * 2)];
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (const c of this.cars) { if (Math.abs(c.x - P.x) > R || Math.abs(c.z - P.z) > R) continue; const q = toMap(c.x, c.z); g.fillRect(q[0] - 2, q[1] - 2, 4, 4); }
+    const J = this.job; if (J && J.stage !== 'next') {
+      const tg = J.stage === 'pick' ? [J.s.rx, J.s.rz] : [J.d.rx, J.d.rz]; let q = toMap(tg[0], tg[1]); const dx = q[0] - W / 2, dz = q[1] - H / 2, dl = Math.hypot(dx, dz), lim = W / 2 - 12;
+      if (dl > lim) q = [W / 2 + dx / dl * lim, H / 2 + dz / dl * lim];
+      g.fillStyle = J.stage === 'pick' ? '#22e06a' : '#ffc928'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 9, 0, TAU); g.fill(); g.stroke();
+    }
+    g.translate(W / 2, H / 2); g.rotate(Math.atan2(P.fx, -P.fz)); g.fillStyle = '#ff2a2a'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+  // direction to the current target, relative to where the camera looks (radians, clockwise) and its distance
+  target() {
+    const J = this.job; if (!J || J.stage === 'next') return null;
+    const tx = J.stage === 'pick' ? J.s.rx : J.d.rx, tz = J.stage === 'pick' ? J.s.rz : J.d.rz, P = this.pl, cam = this.g.camera;
+    cam.getWorldDirection(_cs); const fx = _cs.x, fz = _cs.z, fl = Math.hypot(fx, fz) || 1, dx = tx - P.x, dz = tz - P.z;
+    return { ang: Math.atan2((dx * -fz + dz * fx) / fl, (dx * fx + dz * fz) / fl), dist: Math.hypot(dx, dz), stage: J.stage };
+  }
+  dispose() {
+    this.pl.car.dispose();
+    for (const d of this.disp) if (d && d.dispose && !(d.userData && d.userData.shared)) d.dispose();
+    this.fxAdd.dispose(); this.fxSmoke.dispose();
+    if (this.env) { const rt = this.env.userData && this.env.userData.rt; if (rt) rt.dispose(); else if (this.env.dispose) this.env.dispose(); }
+    this.scene.traverse(o => { if (o.isInstancedMesh && o.dispose) o.dispose(); });
+    if (this.saveT > 0) persist();
+  }
+}
+
 /* ==== 07-ui.js ==== */
 /* ---------- input: keyboard + touch + gamepad ---------- */
 const Input = {
@@ -2947,6 +3767,7 @@ function stickerSwatch(st) {
   return '<div class="sw pic"><img class="' + (st.pix ? 'px' : '') + '" src="' + TRA('assets/arh/' + st.img + '.png') + '" alt=""></div>';
 }
 const TROPHY_SVG = c => '<svg viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="' + c + '"/><path d="M7 5H3.5c0 3.4 1.8 5 4 5.2M17 5h3.5c0 3.4-1.8 5-4 5.2" fill="none" stroke="' + c + '" stroke-width="1.8"/><path d="M11 13h2v4h-2zM8 19h8v2H8z" fill="' + c + '"/></svg>';
+const HEART_SVG = full => '<svg viewBox="0 0 24 24"' + (full ? '' : ' class="lost"') + '><path d="M12 20.5s-7.6-4.6-9.5-9.1C1 7.9 3.2 4.3 6.8 4.3c2.1 0 3.6 1.2 5.2 3.1 1.6-1.9 3.1-3.1 5.2-3.1 3.6 0 5.8 3.6 4.3 7.1-1.9 4.5-9.5 9.1-9.5 9.1z" fill="#ff3b4a" stroke="#fff" stroke-width="1.6"/></svg>';
 const LOCK_SVG = '<svg class="lk" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 
 /* ---------- UI controller ---------- */
@@ -3010,6 +3831,7 @@ class UI {
     const g = this.g;
     switch (act) {
       case 'race': g.startRace(SAVE.level); break;
+      case 'city': this.closeModal(); g.startCity(); break;
       case 'maps': this.openMaps(); break;
       case 'garage': this.openShow('garage'); break;
       case 'shop': this.openShow('shop'); break;
@@ -3019,7 +3841,7 @@ class UI {
       case 'help': this.modalHelp(); break;
       case 'close': this.closeModal(); break;
       case 'resume': g.pause(false); break;
-      case 'restart': this.closeModal(); g.startRace(g.race ? g.race.level : SAVE.level); break;
+      case 'restart': this.closeModal(); if (g.race && g.race.isCity) g.startCity(); else g.startRace(g.race ? g.race.level : SAVE.level); break;
       case 'quit': this.closeModal(); g.toMenu(); break;
       case 'next': this.closeModal(); g.startRace(SAVE.level); break;
       case 'retry': this.closeModal(); g.startRace(this.lastLevel || SAVE.level); break;
@@ -3139,6 +3961,7 @@ class UI {
   /* ----- HUD ----- */
   hudStart(race) {
     this.confetti.length = 0; this.lines.length = 0; this.fxDirty = true;
+    $('#hud').classList.remove('city'); $('#touch').classList.remove('city'); const td = $('#touch .td'); if (td) td.textContent = 'DRIFT';
     const ptrack = $('#hProg');
     $$('.mk', ptrack).forEach(e => e.remove());
     race.racers.forEach(r => { const m = document.createElement('i'); m.className = 'mk' + (r.isPlayer ? ' me' : ''); m.style.background = r.isPlayer ? 'var(--red)' : (r.car.opts.boss ? '#111' : r.color); r.mk = m; ptrack.appendChild(m); });
@@ -3175,6 +3998,27 @@ class UI {
       const g = mm.getContext('2d'); g.clearRect(0, 0, mm.width, mm.height); g.drawImage(this.mmCache, 0, 0);
       for (const r of race.racers.slice().sort((a, b) => a.isPlayer - b.isPlayer)) { T.sample(r.s); const q = this.mmT(T.T.px + T.T.rhx * r.x, T.T.pz + T.T.rhz * r.x); g.fillStyle = r.isPlayer ? '#ff2a2a' : r.car.opts.boss ? '#111' : r.color; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], r.isPlayer ? 8 : 6, 0, TAU); g.fill(); g.stroke(); }
     }
+  }
+  hudStartCity(city) {
+    this.confetti.length = 0; this.lines.length = 0; this.fxDirty = true; this.cityHearts = -1;
+    $('#hud').classList.add('city'); $('#touch').classList.add('city'); const td = $('#touch .td'); if (td) td.textContent = 'HORN';
+    $('#bossBar').classList.remove('on'); this.cityHud(city);
+  }
+  cityHud(c) {
+    const P = c.pl;
+    $('#hCoins').textContent = fmt(c.rideCoins + c.streetCoins); $('#hSpd').textContent = Math.round(Math.abs(P.v) * 3.6);
+    const arc = $('#gArc'), fr = clamp(Math.abs(P.v) / (P.top * 1.1), 0, 1); arc.setAttribute('stroke-dasharray', (fr * 235.6).toFixed(1) + ' 314.2'); arc.style.stroke = '#ffffff';
+    if (this.cityHearts !== c.hearts) { this.cityHearts = c.hearts; $('#cHearts').innerHTML = [0, 1, 2].map(i => HEART_SVG(i < c.hearts)).join(''); }
+    $('#cRides').textContent = c.rides === 1 ? '1 ride' : c.rides + ' rides';
+    const T = c.target(), job = $('#cJob');
+    if (T) {
+      job.style.display = ''; job.classList.toggle('drop', T.stage === 'drop');
+      $('#cJobT').textContent = T.dist < 9 ? (T.stage === 'pick' ? 'Stop here to pick up' : 'Stop here to drop off') : (T.stage === 'pick' ? 'Pick up the passenger' : 'Drive to the gold marker');
+      $('#cJobD').textContent = Math.round(T.dist) + ' m'; $('#cArrow svg').style.transform = 'rotate(' + T.ang.toFixed(3) + 'rad)';
+    } else job.style.display = 'none';
+    const tg = $('#touch .tg'); if (tg) tg.classList.remove('auto');
+    const tilt = Tilt.active(), tl = $('#touch'); if (tl.classList.contains('tilt') !== tilt) tl.classList.toggle('tilt', tilt);
+    const mm = $('#minimap'); if (mm.offsetParent !== null) c.drawMinimap(mm);
   }
   banner(text, sub) { const b = $('#banner'); b.innerHTML = esc(text) + (sub ? '<small>' + esc(sub) + '</small>' : ''); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   count(n) { const c = $('#count'); c.textContent = n; c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick'); clearTimeout(this.cntT); this.cntT = setTimeout(() => { c.textContent = ''; }, 900); }
@@ -3245,7 +4089,7 @@ class UI {
   }
   modalConfirmReset() { this.modal('confirm', '<h3>Reset everything?</h3><p>Coins, level, cars and trophies go back to the start. This cannot be undone.</p><div class="btns"><button class="btn red" data-act="resetYes"><span>Yes, reset</span></button><button class="btn white" data-act="close"><span>Keep my progress</span></button></div>'); }
   modalHelp() {
-    this.modal('help', '<h3>How to play</h3><p>Finish in the top 3 to clear a level. Every 20th level is a 1-on-1 boss race: you must win it. Coins on the track, jump ramps and prize money pay for new parts in the shop.</p><div class="keys"><kbd>W / ↑</kbd><span>Accelerate</span><kbd>S / ↓</kbd><span>Brake and reverse</span><kbd>A D / ← →</kbd><span>Steer</span><kbd>Space + steer</kbd><span>Drift: fills nitro, let go for a turbo boost</span><kbd>Space (straight) or Shift</kbd><span>Fire nitro</span><kbd>Esc / P</kbd><span>Pause</span></div><p>On a phone or tablet, use the on-screen buttons: hold DRIFT while steering through corners, tap NITRO when the bar glows. To steer by tilting the phone, open Settings and set Steering to Tilt phone. Gamepads work too.</p><div class="btns"><button class="btn red" data-act="close"><span>Got it</span></button></div>');
+    this.modal('help', '<h3>How to play</h3><p>Finish in the top 3 to clear a level. Every 20th level is a 1-on-1 boss race: you must win it. Coins on the track, jump ramps and prize money pay for new parts in the shop.</p><div class="keys"><kbd>W / ↑</kbd><span>Accelerate</span><kbd>S / ↓</kbd><span>Brake and reverse</span><kbd>A D / ← →</kbd><span>Steer</span><kbd>Space + steer</kbd><span>Drift: fills nitro, let go for a turbo boost</span><kbd>Space (straight) or Shift</kbd><span>Fire nitro</span><kbd>Esc / P</kbd><span>Pause</span></div><p>On a phone or tablet, use the on-screen buttons: hold DRIFT while steering through corners, tap NITRO when the bar glows. To steer by tilting the phone, open Settings and set Steering to Tilt phone. Gamepads work too.</p><p><b>City Drive:</b> drive around SHS City. Stop next to the waving passenger (green marker), then take them to the gold marker. Cars keep left like in Malaysia and stop at red lights. Crashing into a car or a person costs a heart, and three crashes end the drive. HORN (or H) honks.</p><div class="btns"><button class="btn red" data-act="close"><span>Got it</span></button></div>');
   }
   modalTrophies() {
     const got = SAVE.trophies, maxN = Math.max(5, (got.length ? Math.max(...got) : 0) + 3), st = SAVE.stats;
@@ -3264,6 +4108,13 @@ class UI {
     h += '<div class="btns">' + (r.pass ? '<button class="btn red" data-act="next"><span>Next level ▸</span></button>' : '<button class="btn red" data-act="retry"><span>Try again</span></button>') + '<button class="btn white" data-act="tomenushop"><span>Shop</span></button><button class="btn dark" data-act="menu"><span>Menu</span></button></div>';
     this.modal('results', h);
   }
+  modalCityResults(r) {
+    const tot = r.rideCoins + r.streetCoins;
+    let h = '<h3 class="lose">Drive over</h3><p>That was three crashes. Next time slow down near other cars and people.</p>';
+    h += '<div class="rows"><div class="rw"><span>Rides completed</span><b>' + r.rides + (r.clean ? ' (' + r.clean + ' careful)' : '') + '</b></div><div class="rw"><span>Coins from rides</span><b><i class="coin"></i>' + fmt(r.rideCoins) + '</b></div><div class="rw"><span>Coins on the street</span><b><i class="coin"></i>' + fmt(r.streetCoins) + '</b></div><div class="rw"><span>Distance driven</span><b>' + r.km.toFixed(1) + ' km</b></div><div class="rw tot"><span>Total earned</span><b><i class="coin"></i>' + fmt(tot) + '</b></div></div>';
+    h += '<div class="btns"><button class="btn red" data-act="city"><span>Drive again</span></button><button class="btn white" data-act="tomenushop"><span>Shop</span></button><button class="btn dark" data-act="menu"><span>Menu</span></button></div>';
+    this.modal('results', h);
+  }
   /* ----- 2D overlay fx: confetti, speed lines, flash ----- */
   sizeFx() { const d = Math.min(2, devicePixelRatio || 1); this.fx.width = innerWidth * d; this.fx.height = innerHeight * d; this.fxDpr = d; this.fxDirty = true; }
   celebrate(win) { if (!win) return; const W = this.fx.width, cols = ['#ff2a2a', '#ffc928', '#ffffff', '#3ef3ff', '#7dff3a', '#ff4fd8']; for (let i = 0; i < 160; i++) this.confetti.push({ x: Math.random() * W, y: -Math.random() * this.fx.height * 0.6, vx: (Math.random() - 0.5) * 120, vy: 180 + Math.random() * 240, r: Math.random() * TAU, vr: (Math.random() - 0.5) * 10, s: (6 + Math.random() * 8) * this.fxDpr, c: pick(Math.random, cols), t: 0 }); }
@@ -3279,7 +4130,7 @@ class UI {
       for (const l of this.lines) { l.r += l.v * dt; const R = Math.hypot(W, H) * 0.5, r0 = l.r * R, r1 = (l.r + 0.12) * R; g.moveTo(cx + Math.cos(l.a) * r0, cy + Math.sin(l.a) * r0); g.lineTo(cx + Math.cos(l.a) * r1, cy + Math.sin(l.a) * r1); }
       g.stroke(); this.lines = this.lines.filter(l => l.r < 1.1);
     } else this.lines.length = 0;
-    if (flash > 0) { g.fillStyle = 'rgba(120,200,255,' + (flash * 0.5).toFixed(3) + ')'; g.fillRect(0, 0, W, H); race.flash = Math.max(0, flash - dt * 1.5); }
+    if (flash > 0) { g.fillStyle = 'rgba(' + (race.flashRGB || '120,200,255') + ',' + (flash * 0.5).toFixed(3) + ')'; g.fillRect(0, 0, W, H); race.flash = Math.max(0, flash - dt * 1.5); }
     for (const c of this.confetti) { c.t += dt; c.vy += 60 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.r += c.vr * dt; g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.fillStyle = c.c; g.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2); g.restore(); }
     this.confetti = this.confetti.filter(c => c.y < H + 40 && c.t < 6);
   }
@@ -3426,10 +4277,34 @@ class Game {
     applyViewShift(cam, W, H, W / 2 - (l + r) / 2, H / 2 - (t + b) / 2, fov);
   }
   toMenu() {
+    const city = this.race && this.race.isCity && !this.race.resultsShown ? this.race : null, got = city ? city.rideCoins + city.streetCoins : 0;
     if (this.race) { this.race.dispose(); this.race = null; }
     this.audio.engineStop(); if (this.gestured) this.music.play('menu');
     this.state = 'menu'; this.ui.closeModal(); this.ui.preview = null; this.ui.confetti.length = 0; this.ui.screen('menu'); this.ui.renderMenu();
     this.showroom.setConfig(SAVE.equip); this.layoutShowroom();
+    if (got > 0) this.ui.toast('City drive: +' + fmt(got) + ' coins');
+  }
+  startCity() {
+    this.ui.busy(true);
+    setTimeout(() => {
+      if (this.race) { this.race.dispose(); this.race = null; }
+      const city = new CityDrive(this);
+      try { city.build(); } catch (e) { console.error(e); this.ui.busy(false); this.ui.toast('Could not build the city'); try { city.dispose(); } catch (_) {} return; }
+      this.race = city; this.state = 'race';
+      this.camera.near = 0.1; this.camera.far = 1300; this.onResize();
+      this.ui.closeModal(); this.ui.screen('hud'); this.ui.hudStartCity(city);
+      try { this.renderer.compile(city.scene, this.camera); } catch (_) {}
+      this.ui.busy(false);
+      this.audio.engineStart(); if (this.gestured) this.music.play('city');
+      this.ui.banner('SHS CITY', 'Pick up passengers · Don\'t crash!');
+      this.ftN = 0;
+    }, 40);
+  }
+  endCity(city) {
+    SAVE.stats.cityRides = (SAVE.stats.cityRides || 0) + city.rides; persist();
+    this.audio.engineStop(); if (this.gestured) this.music.play('menu');
+    this.ui.modalCityResults({ rides: city.rides, clean: city.cleanRides, rideCoins: city.rideCoins, streetCoins: city.streetCoins, km: city.dist / 1000 });
+    this.ui.clearTouch && this.ui.clearTouch();
   }
   startRace(level) {
     this.ui.busy(true);
@@ -3452,7 +4327,7 @@ class Game {
     const r = this.race; if (!r || r.resultsShown) return;
     r.paused = on;
     if (on) { this.ui.modalPause(); this.audio.engineStop(); this.music.stop(); this.ui.clearTouch && this.ui.clearTouch(); }
-    else { this.ui.closeModal(); this.audio.engineStart(); if (this.gestured) this.music.play(r.isBoss ? 'boss' : 'race'); this.last = performance.now(); }
+    else { this.ui.closeModal(); this.audio.engineStart(); if (this.gestured) this.music.play(r.musicStyle || (r.isBoss ? 'boss' : 'race')); this.last = performance.now(); }
   }
   endRace(race) {
     const p = race.player, L = race.level, place = p.place, pass = race.isBoss ? place === 1 : place <= 3;
@@ -3483,7 +4358,7 @@ class Game {
     requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000)); this.last = now;
     if (this.state === 'race' && this.race) {
-      const r = this.race, inp = Input.read(this.ui.autoGas());
+      const r = this.race, inp = Input.read(r.isCity ? false : this.ui.autoGas());
       if (Tilt.active() && this.ui.wheelEl) this.ui.wheelEl.style.transform = 'rotate(' + (Tilt.steer * 90).toFixed(1) + 'deg)';
       if (Input.pausePressed && !r.resultsShown) this.pause(!r.paused);
       if (!r.paused) r.update(dt, inp);
