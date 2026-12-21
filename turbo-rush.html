@@ -4089,7 +4089,7 @@ class UI {
   }
   modalConfirmReset() { this.modal('confirm', '<h3>Reset everything?</h3><p>Coins, level, cars and trophies go back to the start. This cannot be undone.</p><div class="btns"><button class="btn red" data-act="resetYes"><span>Yes, reset</span></button><button class="btn white" data-act="close"><span>Keep my progress</span></button></div>'); }
   modalHelp() {
-    this.modal('help', '<h3>How to play</h3><p>Finish in the top 3 to clear a level. Every 20th level is a 1-on-1 boss race: you must win it. Coins on the track, jump ramps and prize money pay for new parts in the shop.</p><div class="keys"><kbd>W / ↑</kbd><span>Accelerate</span><kbd>S / ↓</kbd><span>Brake and reverse</span><kbd>A D / ← →</kbd><span>Steer</span><kbd>Space + steer</kbd><span>Drift: fills nitro, let go for a turbo boost</span><kbd>Space (straight) or Shift</kbd><span>Fire nitro</span><kbd>Esc / P</kbd><span>Pause</span></div><p>On a phone or tablet, use the on-screen buttons: hold DRIFT while steering through corners, tap NITRO when the bar glows. To steer by tilting the phone, open Settings and set Steering to Tilt phone. Gamepads work too.</p><p><b>City Drive:</b> drive around SHS City. Stop next to the waving passenger (green marker), then take them to the gold marker. Cars keep left like in Malaysia and stop at red lights. Crashing into a car or a person costs a heart, and three crashes end the drive. HORN (or H) honks.</p><div class="btns"><button class="btn red" data-act="close"><span>Got it</span></button></div>');
+    this.modal('help', '<h3>How to play</h3><p>Finish in the top 3 to clear a level. Every 20th level is a 1-on-1 boss race: you must win it. Coins on the track, jump ramps and prize money pay for new parts in the shop.</p><div class="keys"><kbd>W / ↑</kbd><span>Accelerate</span><kbd>S / ↓</kbd><span>Brake and reverse</span><kbd>A D / ← →</kbd><span>Steer</span><kbd>Space + steer</kbd><span>Drift: fills nitro, let go for a turbo boost</span><kbd>Space (straight) or Shift</kbd><span>Fire nitro</span><kbd>Esc / P</kbd><span>Pause</span><kbd>H</kbd><span>Horn (City Drive)</span><kbd>Enter</kbd><span>Race (in the menu), or the first button in a window</span><kbd>C · M · G · S</kbd><span>City Drive, Maps, Garage, Shop (in the menu)</span><kbd>← → / Tab</kbd><span>Move between buttons, Enter or Space to press</span><kbd>Esc / Backspace</kbd><span>Back</span></div><p>On a phone or tablet, use the on-screen buttons: hold DRIFT while steering through corners, tap NITRO when the bar glows. To steer by tilting the phone, open Settings and set Steering to Tilt phone. Gamepads work too.</p><p><b>City Drive:</b> drive around SHS City. Stop next to the waving passenger (green marker), then take them to the gold marker. Cars keep left like in Malaysia and stop at red lights. Crashing into a car or a person costs a heart, and three crashes end the drive. HORN (or H) honks.</p><div class="btns"><button class="btn red" data-act="close"><span>Got it</span></button></div>');
   }
   modalTrophies() {
     const got = SAVE.trophies, maxN = Math.max(5, (got.length ? Math.max(...got) : 0) + 3), st = SAVE.stats;
@@ -4376,6 +4376,76 @@ new Game();
 
 };
 window.__loadThree();
+</script>
+<!-- ==== keyboard play: menus, pop-ups and screens without a mouse ==== -->
+<style>
+.kh{display:none;margin-left:8px;padding:1px 6px;border-radius:5px;border:1.5px solid currentColor;font:700 12px/1.3 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;opacity:.8;vertical-align:middle;white-space:nowrap}
+html.kbd .kh{display:inline-block}
+html.kbd :is(button,[data-act]):focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+</style>
+<script>
+(function () {
+  var root = document.documentElement, $ = function (q) { return document.querySelector(q); };
+  var on = function (id) { var e = document.getElementById(id); return !!(e && e.classList.contains('on')); };
+  var vis = function (e) { return !!(e && e.offsetParent !== null && !e.disabled); };
+  var intro = function () { var e = document.getElementById('intro'); return !!(e && e.style.display !== 'none' && !e.classList.contains('out')); };
+  var last = function (q) { var l = document.querySelectorAll(q); return l.length ? l[l.length - 1] : null; };   // the button, not the map card
+  var press = function (q) { var b = last(q); if (vis(b)) { b.click(); return true; } return false; };
+  var typing = function () { var a = document.activeElement; return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)); };
+  var onButton = function () { var a = document.activeElement; return !!(a && a !== document.body && (a.tagName === 'BUTTON' || a.getAttribute('role') === 'button' || a.tagName === 'A')); };
+
+  // small key labels on the menu buttons, shown only after a key is pressed
+  function addHints() {
+    [['#menu [data-act="race"]', 'Enter'], ['#menu [data-act="city"]', 'C'], ['#menu [data-act="maps"]', 'M'],
+     ['#menu [data-act="garage"]', 'G'], ['#menu [data-act="shop"]', 'S']].forEach(function (p) {
+      var b = last(p[0]); if (!b || b.querySelector('.kh')) return;
+      var k = document.createElement('kbd'); k.className = 'kh'; k.textContent = p[1]; k.setAttribute('aria-hidden', 'true');
+      (b.querySelector('span') || b).appendChild(k);
+    });
+  }
+  addHints();
+  window.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') root.classList.remove('kbd'); }, true);
+
+  // move focus between the visible buttons of a pop-up with the arrow keys
+  function step(list, d) {
+    list = list.filter(vis); if (!list.length) return;
+    var i = list.indexOf(document.activeElement);
+    list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length].focus();
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+    root.classList.add('kbd'); addHints();
+    var k = e.code, modal = on('modal'), driving = on('hud') && !modal;
+    if (intro()) return;
+
+    if (driving) {
+      // keys drive the car: never scroll the page or press a button left in focus
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'].indexOf(k) >= 0) e.preventDefault();
+      if (onButton()) document.activeElement.blur();
+      return;
+    }
+
+    if (modal) {
+      var btns = Array.prototype.slice.call(document.querySelectorAll('#sheet button'));
+      if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); step(btns, 1); return; }
+      if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); step(btns, -1); return; }
+      if ((k === 'Enter' || k === 'NumpadEnter') && !onButton()) { var f = $('#sheet .btns button'); if (vis(f)) { e.preventDefault(); f.click(); } }
+      return;
+    }
+
+    if (on('menu')) {
+      if (onButton() && (k === 'Enter' || k === 'Space')) return;   // the focused button handles it
+      var act = { Enter: 'race', NumpadEnter: 'race', Space: 'race', KeyC: 'city', KeyM: 'maps', KeyG: 'garage', KeyS: 'shop' }[k];
+      if (act && press('#menu [data-act="' + act + '"]')) e.preventDefault();
+      return;
+    }
+
+    if ((on('maps') || on('show')) && (k === 'Escape' || k === 'Backspace')) {
+      e.preventDefault(); press((on('maps') ? '#maps' : '#show') + ' [data-act="back"]');
+    }
+  });
+})();
 </script>
 
 <!-- Family Arcade: back button + offline helper -->
