@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Turbo Rush ∞</title>
-<meta name="claude:search" content="Turbo Rush ∞ is a 3D arcade racing game with endless levels, a boss race every 20 levels, and 55 tracks across eleven themes from neon city streets to a space station, including five ARH City maps from the ARH City Pixel Game (city night, glass-dome park, the ARH Express train line, a secret bunker and a battle zone). It opens with a Turbo Rush title and an SHS presents screen for the @SalmanHikaru16 YouTube channel. Players drift to charge nitro, grab spinning gold coins and jump ramps, then spend coins in a shop and customize car bodies, paint, underglow lights, wheels and a picture on the roof and doors, either ARH City character art or a photo from the phone gallery, in a rotating garage. Works with keyboard, gamepad or on-screen touch buttons; progress saves in the browser.">
+<meta name="claude:search" content="Turbo Rush ∞ is a 3D arcade racing game with endless levels, a boss race every 20 levels and 55 tracks in eleven themes, including five ARH City maps with a train line, a secret bunker and a battle zone. Drift to charge nitro, grab gold coins and jump ramps, then spend coins on car bodies, paint, underglow, wheels and a picture for the roof and doors, from ARH City art or the phone gallery. Steer with the keyboard, a gamepad, touch buttons or by tilting the phone like a steering wheel; it opens with an SHS presents screen.">
 
 
 
@@ -333,10 +333,17 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
 .tn{right:calc(max(16px,env(safe-area-inset-right)) + 12px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 104px);width:72px;height:72px;background:rgba(80,50,200,.55);font-size:13px}
 .tn.ready{box-shadow:0 0 0 3px #b9a8ff,0 0 18px #7a5cff}
 .tg.auto::after{content:"AUTO";position:absolute;bottom:12px;font-size:11px;letter-spacing:.1em;color:#d9ffe6}
-@media (orientation:portrait){.tb{width:70px;height:70px}.tr{left:calc(max(14px,env(safe-area-inset-left)) + 82px)}.tg{width:84px;height:84px}.tbk,.td{right:calc(max(14px,env(safe-area-inset-right)) + 94px)}}
+.tw{display:none;left:calc(max(16px,env(safe-area-inset-left)) + 104px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 12px);width:62px;height:62px;background:rgba(10,11,16,.3)}
+.tw svg{width:42px;height:42px;will-change:transform}
+.tw svg *{stroke:currentColor}
+#touch.tilt .tl,#touch.tilt .tr{display:none}
+#touch.tilt .tw{display:grid}
+#touch.tilt .td{right:auto;left:max(16px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:86px;height:86px;font-size:14px}
+@media (orientation:portrait){.tb{width:70px;height:70px}.tr{left:calc(max(14px,env(safe-area-inset-left)) + 82px)}.tg{width:84px;height:84px}.tbk,.td{right:calc(max(14px,env(safe-area-inset-right)) + 94px)}.tw{left:calc(max(14px,env(safe-area-inset-left)) + 90px);width:56px;height:56px}#touch.tilt .td{left:max(14px,env(safe-area-inset-left));width:76px;height:76px}}
 </style>
   <button class="tb tl" data-k="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4.5L6.5 12l9 7.5z"/></svg></button>
   <button class="tb tr" data-k="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.5 4.5l9 7.5-9 7.5z"/></svg></button>
+  <button class="tb tw" data-k="center" aria-label="Tilt steering: tap to set the middle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="2.4" fill="none" stroke-width="2.4"/><path d="M3.4 11.2h6.4M14.2 11.2h6.4M12 14.4v6.2" fill="none" stroke-width="2.6"/></svg></button>
   <button class="tb tn" data-k="nitro">NITRO</button>
   <button class="tb td" data-k="drift">DRIFT</button>
   <button class="tb tbk" data-k="brake">BRAKE</button>
@@ -374,6 +381,7 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
 .seg{display:flex;gap:4px;background:#eceef2;border-radius:10px;padding:3px}
 .seg button{min-height:38px;padding:0 12px;border-radius:8px;font-weight:800;font-size:15px}
 .seg button.on{background:var(--ink);color:#fff}
+.sh p.tnote{font-size:15px;font-weight:600;color:#4b5262;margin:8px 0 2px;line-height:1.35}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:17px;align-items:center}
 .keys kbd{font:800 15px "Barlow Condensed",sans-serif;background:#eceef2;border-radius:6px;padding:3px 8px;white-space:nowrap;justify-self:start}
 .bossart{background:#111;color:#fff;border-radius:14px;padding:14px;display:grid;gap:4px;text-align:center}
@@ -446,7 +454,7 @@ const DEFAULT_SAVE = () => ({
   owned: { body: ['tuner'], paint: ['red', 'white'], glow: ['none', 'cyan'], wheel: ['sport'], sticker: ['none', 'hikaru', 'afnan', 'junes', 'custom'] },
   equip: { body: 'tuner', paint: 'red', glow: 'cyan', glowMode: 'pulse', wheel: 'sport', sticker: 'none' },
   trophies: [], mapId: 1, randomMap: false,
-  settings: { sfx: true, music: true, autoGas: null, quality: 'auto', touch: 'auto' },
+  settings: { sfx: true, music: true, autoGas: null, quality: 'auto', touch: 'auto', steer: 'buttons', tiltSens: 'normal' },
   stats: { races: 0, wins: 0, podiums: 0, coins: 0, bosses: 0 }
 });
 let SAVE = DEFAULT_SAVE();
@@ -2768,6 +2776,87 @@ class Race {
   }
 }
 
+/* ==== 06b-tilt.js ==== */
+/* ---------- tilt steering: the phone's motion sensor turns the car ----------
+   Works wherever the browser lets a page read the motion sensor (Chrome or Safari opening the
+   game directly). Pages shown inside some apps never get sensor events: then the game keeps the
+   on-screen arrow buttons and the settings explain why. */
+const TILT_MAX = { low: 30, normal: 20, high: 13 }; // degrees of tilt for full steering lock
+const TILT_DEAD = 2;                                // degrees ignored around the center
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const Tilt = {
+  on: false,     // listening to sensor events
+  live: false,   // sensor readings arrived within the last second
+  deg: 0,        // how far the screen's right side is tipped down, in degrees
+  center: 0,     // neutral tilt chosen by the player (tap the wheel button)
+  steer: 0,      // smoothed steering, -1 (left) .. 1 (right)
+  sign: 0, land: null, last: 0, lastOri: 0, lastRead: 0, asked: false,
+  available() { return typeof window.DeviceOrientationEvent !== 'undefined' || typeof window.DeviceMotionEvent !== 'undefined'; },
+  touchDevice() { return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window; },
+  needsPermission() { const D = window.DeviceOrientationEvent; return !!(D && typeof D.requestPermission === 'function'); },
+  // iPhone and iPad ask the player first. Must be called straight from a click.
+  request() {
+    if (!this.needsPermission()) return Promise.resolve(true);
+    this.asked = true;
+    let p; try { p = window.DeviceOrientationEvent.requestPermission(); } catch (e) { return Promise.resolve(false); }
+    return Promise.resolve(p).then(r => r === 'granted', () => false);
+  },
+  start() {
+    if (this.on) return;
+    this.on = true; this.sign = 0;
+    this._o = e => this.fromOrientation(e); this._m = e => this.fromMotion(e); this._r = () => { this.sign = 0; };
+    window.addEventListener('deviceorientation', this._o); window.addEventListener('devicemotion', this._m);
+    window.addEventListener('orientationchange', this._r);
+  },
+  stop() {
+    if (!this.on) return;
+    this.on = false; this.live = false; this.steer = 0;
+    window.removeEventListener('deviceorientation', this._o); window.removeEventListener('devicemotion', this._m);
+    window.removeEventListener('orientationchange', this._r);
+  },
+  restart() { this.stop(); this.start(); },
+  fromOrientation(e) {
+    if (e.beta == null || e.gamma == null || !isFinite(e.beta) || !isFinite(e.gamma)) return;
+    const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, cb = Math.cos(b);
+    this.lastOri = performance.now();
+    this.use(-Math.sin(g) * cb, Math.sin(b), cb * Math.cos(g)); // which way is up, in the phone's own axes
+  },
+  fromMotion(e) { // backup for phones whose orientation events carry no angles
+    if (performance.now() - this.lastOri < 600) return;
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null || a.y == null || a.z == null) return;
+    const n = Math.hypot(a.x, a.y, a.z); if (!(n > 4)) return;
+    const s = IS_IOS ? -1 : 1; // iOS reports these with the opposite sign
+    this.use(s * a.x / n, s * a.y / n, s * a.z / n);
+  },
+  use(x, y, z) {
+    const land = innerWidth > innerHeight;
+    if (!this.sign || this.land !== land) { this.land = land; this.sign = this.screenSign(land); }
+    const k = land ? x : y; if (Math.abs(k) > 0.5) this.sign = k > 0 ? 1 : -1; // the screen's top is the side facing up
+    const upRight = land ? -this.sign * y : this.sign * x; // how much "up" leans toward the screen's right edge
+    this.deg = Math.asin(clamp(-upRight, -1, 1)) * 180 / Math.PI;
+    this.last = performance.now(); this.live = true;
+  },
+  screenSign(land) {
+    let a = 0; const so = screen.orientation;
+    if (so && typeof so.angle === 'number') a = so.angle; else if (typeof window.orientation === 'number') a = window.orientation;
+    a = ((Math.round(a / 90) * 90) % 360 + 360) % 360;
+    return land ? (a === 270 ? -1 : 1) : (a === 180 ? -1 : 1);
+  },
+  setCenter() { this.center = clamp(this.deg, -25, 25); this.steer = 0; },
+  // Steering for this frame, or null when tilt steering is off or has no sensor readings.
+  read() {
+    const now = performance.now(), dt = clamp((now - (this.lastRead || now)) / 1000, 0, 0.1); this.lastRead = now;
+    if (!this.on || SAVE.settings.steer !== 'tilt') return null;
+    if (this.live && now - this.last > 1000) this.live = false;
+    if (!this.live) { this.steer = 0; return null; }
+    const max = TILT_MAX[SAVE.settings.tiltSens] || TILT_MAX.normal, a = this.deg - this.center, m = Math.abs(a);
+    const t = m <= TILT_DEAD ? 0 : Math.sign(a) * Math.pow(Math.min(1, (m - TILT_DEAD) / (max - TILT_DEAD)), 1.2);
+    this.steer += (t - this.steer) * (1 - Math.exp(-dt / 0.05));
+    return this.steer;
+  },
+  active() { return this.on && this.live && SAVE.settings.steer === 'tilt'; }
+};
+
 /* ==== 07-ui.js ==== */
 /* ---------- input: keyboard + touch + gamepad ---------- */
 const Input = {
@@ -2778,6 +2867,7 @@ const Input = {
     let steer = 0, gas = k.has('ArrowUp') || k.has('KeyW') || t.gas, brake = k.has('ArrowDown') || k.has('KeyS') || t.brake;
     if (k.has('ArrowLeft') || k.has('KeyA') || t.left) steer -= 1;
     if (k.has('ArrowRight') || k.has('KeyD') || t.right) steer += 1;
+    const tv = Tilt.read(); if (tv !== null && steer === 0) steer = tv;
     const space = k.has('Space'); let drift = space || t.drift || k.has('KeyC');
     const nk = k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyN') || k.has('KeyE');
     let nitro = (nk && !this.prev.nitro) || (t.nitro && !this.prev.tn) || (space && !this.prev.space && Math.abs(steer) < 0.3);
@@ -2868,6 +2958,8 @@ class UI {
   }
   bind() {
     document.addEventListener('pointerdown', () => { this.g.audio.init(); this.g.onFirstGesture(); }, { capture: true });
+    if (SAVE.settings.steer === 'tilt' && Tilt.available()) Tilt.start();
+    document.addEventListener('click', () => { if (SAVE.settings.steer === 'tilt' && Tilt.needsPermission() && !Tilt.asked) Tilt.request().then(ok => { if (ok) Tilt.restart(); }); }, { capture: true });
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       this.g.audio.click(); this.action(b.dataset.act, b);
@@ -2891,6 +2983,7 @@ class UI {
     $('#rndEach').addEventListener('change', e => { SAVE.randomMap = e.target.checked; persist(); this.toast(SAVE.randomMap ? 'A new random map each level' : 'Using your chosen map'); this.renderMenu(); });
     $('#pauseBtn').addEventListener('click', () => this.g.pause(true));
     this.bindTouch();
+    this.wheelEl = $('#touch .tw svg');
     window.addEventListener('resize', () => { this.progW = 0; this.sizeFx(); });
     this.sizeFx();
   }
@@ -2898,7 +2991,7 @@ class UI {
     const layer = $('#touch'), ptrs = new Map();
     const hit = (x, y) => { const el = document.elementFromPoint(x, y), b = el && el.closest ? el.closest('.tb') : null; return b ? b.dataset.k : null; };
     const sync = () => { const on = new Set(ptrs.values()); for (const k in Input.touch) Input.touch[k] = on.has(k); $$('.tb', layer).forEach(b => b.classList.toggle('on', on.has(b.dataset.k))); };
-    layer.addEventListener('pointerdown', e => { const k = hit(e.clientX, e.clientY); if (!k) return; e.preventDefault(); Input.usingTouch = true; Input.last = 'touch'; ptrs.set(e.pointerId, k); try { e.target.releasePointerCapture(e.pointerId); } catch (_) {} sync(); }, { passive: false });
+    layer.addEventListener('pointerdown', e => { const k = hit(e.clientX, e.clientY); if (!k) return; e.preventDefault(); if (k === 'center') { Tilt.setCenter(); this.toast('Steering centered'); } Input.usingTouch = true; Input.last = 'touch'; ptrs.set(e.pointerId, k); try { e.target.releasePointerCapture(e.pointerId); } catch (_) {} sync(); }, { passive: false });
     window.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; const k = hit(e.clientX, e.clientY); if (k !== ptrs.get(e.pointerId)) { if (k) ptrs.set(e.pointerId, k); else ptrs.delete(e.pointerId); sync(); } }, { passive: true });
     const up = e => { if (ptrs.delete(e.pointerId)) sync(); };
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
@@ -3074,6 +3167,7 @@ class UI {
     $('#hNitro').style.width = (p.nitro * 100).toFixed(0) + '%'; $('#hNitroBox').classList.toggle('full', p.nitro >= 0.999);
     const tn = $('#touch .tn'); if (tn) tn.classList.toggle('ready', p.nitro >= 0.25 && !p.nitroOn);
     const tg = $('#touch .tg'); if (tg) tg.classList.toggle('auto', this.autoGas());
+    const tilt = Tilt.active(), tl = $('#touch'); if (tl.classList.contains('tilt') !== tilt) tl.classList.toggle('tilt', tilt);
     if (!this.progW) this.progW = $('#hProg').clientWidth;
     for (const r of race.racers) if (r.mk) r.mk.style.transform = 'translateX(' + (clamp((r.s - T.startS) / T.raceLen, 0, 1) * this.progW).toFixed(1) + 'px)';
     if (race.isBoss) { const gap = Math.round(race.bossR.s - p.s); $('#bossGap').textContent = gap > 0 ? 'Ahead of you by ' + gap + ' m' : 'You lead by ' + (-gap) + ' m'; }
@@ -3089,9 +3183,9 @@ class UI {
   /* ----- modals ----- */
   modal(kind, html) { this.modalKind = kind; $('#sheet').innerHTML = '<div class="checker"></div><div class="sh">' + html + '</div>'; $('#modal').classList.add('on'); const f = $('#sheet .btns button'); if (f && Input.last !== 'touch') f.focus({ preventScroll: true }); }
   closeModal() { $('#modal').classList.remove('on'); this.modalKind = null; }
-  modalPause() {
-    const s = SAVE.settings;
-    this.modal('pause', '<h3>Paused</h3>' + this.setRow('Sound effects', 'sfx', [['on', 'On'], ['off', 'Off']], s.sfx ? 'on' : 'off') + this.setRow('Music', 'music', [['on', 'On'], ['off', 'Off']], s.music ? 'on' : 'off') + (this.touchOn() ? this.setRow('Auto gas', 'autoGas', [['on', 'On'], ['off', 'Off']], this.autoGas() ? 'on' : 'off') : '') + '<div class="btns"><button class="btn red" data-act="resume"><span>Resume</span></button><button class="btn white" data-act="restart"><span>Restart</span></button><button class="btn dark" data-act="quit"><span>Quit</span></button></div>');
+  modalPause(keepNote) {
+    const s = SAVE.settings; if (!keepNote) this.tiltNote = '';
+    this.modal('pause', '<h3>Paused</h3>' + this.setRow('Sound effects', 'sfx', [['on', 'On'], ['off', 'Off']], s.sfx ? 'on' : 'off') + this.setRow('Music', 'music', [['on', 'On'], ['off', 'Off']], s.music ? 'on' : 'off') + (this.touchOn() ? this.setRow('Auto gas', 'autoGas', [['on', 'On'], ['off', 'Off']], this.autoGas() ? 'on' : 'off') + this.steerRows(true) : '') + '<div class="btns"><button class="btn red" data-act="resume"><span>Resume</span></button><button class="btn white" data-act="restart"><span>Restart</span></button><button class="btn dark" data-act="quit"><span>Quit</span></button></div>');
     this.bindSeg();
   }
   setRow(label, key, opts, cur) { return '<div class="setr"><span>' + label + '</span><div class="seg" data-key="' + key + '">' + opts.map(o => '<button data-v="' + o[0] + '" class="' + (o[0] === cur ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div></div>'; }
@@ -3101,19 +3195,57 @@ class UI {
       if (k === 'sfx') { s.sfx = v === 'on'; A.setSfx(s.sfx); }
       else if (k === 'music') { s.music = v === 'on'; A.setMusic(s.music); }
       else if (k === 'autoGas') s.autoGas = v === 'on';
+      else if (k === 'steer') { this.setSteer(v); return; }
+      else if (k === 'tiltSens') s.tiltSens = v;
       else if (k === 'touch') s.touch = v;
       else if (k === 'quality') { s.quality = v; this.g.applyQuality(); }
       persist(); A.click(); $$('button', sg).forEach(x => x.classList.toggle('on', x === b));
     }));
   }
-  modalSettings() {
-    const s = SAVE.settings;
-    this.modal('settings', '<h3>Settings</h3>' + this.setRow('Sound effects', 'sfx', [['on', 'On'], ['off', 'Off']], s.sfx ? 'on' : 'off') + this.setRow('Music', 'music', [['on', 'On'], ['off', 'Off']], s.music ? 'on' : 'off') + this.setRow('Touch buttons', 'touch', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], s.touch) + this.setRow('Auto gas (touch)', 'autoGas', [['on', 'On'], ['off', 'Off']], (s.autoGas === null ? true : s.autoGas) ? 'on' : 'off') + this.setRow('Graphics', 'quality', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']], s.quality) + '<p>Progress saves automatically in this browser.</p><div class="btns"><button class="btn red" data-act="close"><span>Done</span></button><button class="btn white" data-act="fullscreen"><span>Full screen</span></button><button class="btn dark" data-act="reset"><span>Reset progress</span></button></div>');
+  modalSettings(keepNote) {
+    const s = SAVE.settings; if (!keepNote) this.tiltNote = '';
+    this.modal('settings', '<h3>Settings</h3>' + this.setRow('Sound effects', 'sfx', [['on', 'On'], ['off', 'Off']], s.sfx ? 'on' : 'off') + this.setRow('Music', 'music', [['on', 'On'], ['off', 'Off']], s.music ? 'on' : 'off') + this.setRow('Touch buttons', 'touch', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], s.touch) + this.setRow('Auto gas (touch)', 'autoGas', [['on', 'On'], ['off', 'Off']], (s.autoGas === null ? true : s.autoGas) ? 'on' : 'off') + this.steerRows(false) + this.setRow('Graphics', 'quality', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low']], s.quality) + '<p>Progress saves automatically in this browser.</p><div class="btns"><button class="btn red" data-act="close"><span>Done</span></button><button class="btn white" data-act="fullscreen"><span>Full screen</span></button><button class="btn dark" data-act="reset"><span>Reset progress</span></button></div>');
     this.bindSeg();
+  }
+  steerRows(force) {
+    if (!Tilt.available() || !(force || Tilt.touchDevice())) return '';
+    const s = SAVE.settings, tilt = s.steer === 'tilt';
+    let h = this.setRow('Steering', 'steer', [['buttons', 'Buttons'], ['tilt', 'Tilt phone']], tilt ? 'tilt' : 'buttons');
+    if (tilt) h += this.setRow('Tilt sensitivity', 'tiltSens', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], s.tiltSens || 'normal');
+    const note = this.tiltNote || (tilt && !Tilt.live ? 'Tilt is chosen, but the phone has not sent any tilt yet, so the arrow buttons stay on.' : '');
+    return note ? h + '<p class="tnote">' + esc(note) + '</p>' : h;
+  }
+  setSteer(v) {
+    const s = SAVE.settings; this.g.audio.click();
+    const token = this.tiltTok = (this.tiltTok || 0) + 1;
+    if (v !== 'tilt') { s.steer = 'buttons'; persist(); Tilt.stop(); this.tiltNote = ''; this.reopenSettings(); return; }
+    const req = Tilt.request(); // straight from the tap, so an iPhone can ask for motion access
+    s.steer = 'tilt'; persist(); Tilt.center = 0; this.tiltNote = 'Checking the tilt sensor…'; this.reopenSettings();
+    req.then(ok => {
+      if (token !== this.tiltTok) return;
+      if (!ok) return this.tiltFail('Motion access was not allowed, so tilt steering is off. Allow motion and orientation access for this site in your browser, then try again.');
+      Tilt.restart(); const t0 = performance.now();
+      const check = () => {
+        if (token !== this.tiltTok || SAVE.settings.steer !== 'tilt') return;
+        if (Tilt.live) { this.tiltNote = 'Tilt is on! Turn the phone like a steering wheel. In a race, tap the wheel button to make the way you hold the phone the middle.'; this.reopenSettings(); }
+        else if (performance.now() - t0 > 1600) this.tiltFail('This screen cannot read the phone\'s tilt sensor, so the arrow buttons stay on. Some apps, like the Claude app, block the sensor for games. Open the game straight in Chrome or Safari to steer by tilting.');
+        else setTimeout(check, 120);
+      };
+      check();
+    });
+  }
+  tiltFail(msg) {
+    SAVE.settings.steer = 'buttons'; persist(); Tilt.stop(); this.tiltNote = msg;
+    if (!this.reopenSettings()) this.toast('Tilt steering is not available here');
+  }
+  reopenSettings() {
+    if (this.modalKind === 'settings') { this.modalSettings(true); return true; }
+    if (this.modalKind === 'pause') { this.modalPause(true); return true; }
+    return false;
   }
   modalConfirmReset() { this.modal('confirm', '<h3>Reset everything?</h3><p>Coins, level, cars and trophies go back to the start. This cannot be undone.</p><div class="btns"><button class="btn red" data-act="resetYes"><span>Yes, reset</span></button><button class="btn white" data-act="close"><span>Keep my progress</span></button></div>'); }
   modalHelp() {
-    this.modal('help', '<h3>How to play</h3><p>Finish in the top 3 to clear a level. Every 20th level is a 1-on-1 boss race: you must win it. Coins on the track, jump ramps and prize money pay for new parts in the shop.</p><div class="keys"><kbd>W / ↑</kbd><span>Accelerate</span><kbd>S / ↓</kbd><span>Brake and reverse</span><kbd>A D / ← →</kbd><span>Steer</span><kbd>Space + steer</kbd><span>Drift: fills nitro, let go for a turbo boost</span><kbd>Space (straight) or Shift</kbd><span>Fire nitro</span><kbd>Esc / P</kbd><span>Pause</span></div><p>On a phone or tablet, use the on-screen buttons: hold DRIFT while steering through corners, tap NITRO when the bar glows. Gamepads work too.</p><div class="btns"><button class="btn red" data-act="close"><span>Got it</span></button></div>');
+    this.modal('help', '<h3>How to play</h3><p>Finish in the top 3 to clear a level. Every 20th level is a 1-on-1 boss race: you must win it. Coins on the track, jump ramps and prize money pay for new parts in the shop.</p><div class="keys"><kbd>W / ↑</kbd><span>Accelerate</span><kbd>S / ↓</kbd><span>Brake and reverse</span><kbd>A D / ← →</kbd><span>Steer</span><kbd>Space + steer</kbd><span>Drift: fills nitro, let go for a turbo boost</span><kbd>Space (straight) or Shift</kbd><span>Fire nitro</span><kbd>Esc / P</kbd><span>Pause</span></div><p>On a phone or tablet, use the on-screen buttons: hold DRIFT while steering through corners, tap NITRO when the bar glows. To steer by tilting the phone, open Settings and set Steering to Tilt phone. Gamepads work too.</p><div class="btns"><button class="btn red" data-act="close"><span>Got it</span></button></div>');
   }
   modalTrophies() {
     const got = SAVE.trophies, maxN = Math.max(5, (got.length ? Math.max(...got) : 0) + 3), st = SAVE.stats;
@@ -3352,6 +3484,7 @@ class Game {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000)); this.last = now;
     if (this.state === 'race' && this.race) {
       const r = this.race, inp = Input.read(this.ui.autoGas());
+      if (Tilt.active() && this.ui.wheelEl) this.ui.wheelEl.style.transform = 'rotate(' + (Tilt.steer * 90).toFixed(1) + 'deg)';
       if (Input.pausePressed && !r.resultsShown) this.pause(!r.paused);
       if (!r.paused) r.update(dt, inp);
       this.renderer.render(r.scene, this.camera);
