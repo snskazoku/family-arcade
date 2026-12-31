@@ -63,12 +63,12 @@ input{width:100%;min-height:50px;border:2px solid #14284b55;border-radius:16px;p
 .seats .t0{border-top-color:var(--sea);border-top-width:9px}.seats .t1{border-top-color:var(--rose);border-top-width:9px}
 .seats .empty{border:3px dashed #14284b40;background:none;place-content:center;padding:8px;color:#3f4f6b;font-weight:700;line-height:1.15;font-size:15px;min-height:110px}
 .pv{height:clamp(110px,21vh,190px);background:linear-gradient(var(--sky),#d9f0fa);overflow:hidden;position:relative}
-.pk-none .pv{height:92px}.pk-car .pv{height:clamp(84px,14vh,130px)}.n4 .pv{height:clamp(96px,17vh,180px)}
+.pk-none .pv{height:92px}.pk-car .pv{--h:clamp(84px,14vh,130px);height:var(--h)}.n4 .pv{height:clamp(96px,17vh,180px)}
 .inf{padding:5px 4px 7px;display:grid;gap:1px;flex:1;align-content:start}.inf small{font-size:13.5px;line-height:1.15}.inf em{font-style:normal;font-weight:700;font-size:14px;line-height:1.15}.rdy .inf em{color:var(--leaf)}
 .seats li{position:relative}.nm{display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.1}.nm .face{width:26px;height:26px}.nm b{font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pfit,.pclub,.pcar{position:absolute;inset:0;display:grid;place-items:end center}.pfit>*{grid-area:1/1;height:100%;width:100%;object-fit:contain;object-position:50% 100%}.pfit canvas{opacity:0}.pfit.on canvas{opacity:1}.pfit.on>:not(canvas){visibility:hidden}
-.pclub{background:linear-gradient(160deg,var(--a),var(--b))}.pclub img{height:104%;width:100%;object-fit:contain;object-position:50% 0}.pclub .lg{position:absolute;left:6px;top:6px;width:34px;height:34px;object-fit:contain;z-index:1}
-.car{display:block;width:100%;aspect-ratio:320/190;background-size:400% 300%;background-repeat:no-repeat}.pcar{place-items:center}.pcar .car{position:relative;max-width:220px}.pcar span{position:absolute;left:18%;right:18%;bottom:13%;height:17%;border-radius:50%;background:var(--g);filter:blur(9px)}
+.pfit,.pclub,.pcar{position:absolute;inset:0;display:grid;grid-template:100%/100%;place-items:end center}.pfit>*{grid-area:1/1;height:100%;width:100%;object-fit:contain;object-position:50% 100%}.pfit canvas{opacity:0}.pfit.on canvas{opacity:1}.pfit.on>:not(canvas){visibility:hidden}
+.pclub{background:linear-gradient(160deg,var(--a),var(--b))}.pclub img{height:100%;width:100%;object-fit:contain;object-position:50% 100%}.pclub .lg{position:absolute;left:6px;top:6px;width:34px;height:34px;object-fit:contain;z-index:1}
+.car{display:block;width:100%;aspect-ratio:320/190;background-size:400% 300%;background-repeat:no-repeat}.pcar{place-items:center}.pcar .car{position:relative;width:min(96%,calc(var(--h)*1.6))}.pcar span{position:absolute;left:18%;right:18%;bottom:13%;height:17%;border-radius:50%;background:var(--g);filter:blur(9px)}
 .sw{display:inline-flex;align-items:center;justify-content:center;gap:4px;justify-self:center;border:0;border-radius:16px;background:#fff;min-height:36px;padding:0 10px;font-weight:700;font-size:14px;margin-top:4px;line-height:1.05}.sw .ic{width:16px;height:16px}
 .act{position:sticky;top:-12px;z-index:3;padding:10px 0;background:#fff;margin-bottom:4px}.act .btn{width:100%;min-height:54px;font-size:20px}
 section h2{margin:8px 0 8px}
@@ -123,7 +123,7 @@ dialog{border:0;border-radius:24px;padding:18px;width:min(320px,88vw);text-align
 @media(max-width:699px){#chat:not(.big):not(.show) #log{height:auto;min-height:58px;overflow:hidden}#chat:not(.big):not(.show) #log li:nth-last-child(n+3){display:none}
 .n3 .nm .face,.n4 .nm .face{position:absolute;left:3px;top:3px;width:30px;height:30px;box-shadow:0 0 0 2px #fff}.n3 .pclub .lg,.n4 .pclub .lg{left:auto;right:4px;width:28px;height:28px}.n4 .inf small,.n4 .inf em{font-size:13px}}
 @media(orientation:landscape) and (max-height:520px){#stage.cards #pill{left:calc(8px + var(--sl));top:calc(6px + var(--st));bottom:auto}#stage.puzzle #pill{left:auto;right:calc(8px + var(--sr))}}
-@media(orientation:portrait){#stage.sky #pill{bottom:auto;top:calc(56.25vw + 172px + var(--st))}}
+@media(orientation:portrait) and (pointer:coarse){#stage.sky #pill{bottom:auto;top:calc(56.25vw + 172px + var(--st))}}
 /* wide screens: chat stands beside the games */
 @media(min-width:700px){
 .party{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(236px,29vw,340px)}
