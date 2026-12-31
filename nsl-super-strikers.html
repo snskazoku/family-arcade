@@ -1628,7 +1628,8 @@ function drawGoalFront(c, side, m) {
 }
 
 // =================================================================== MATCH
-const tagColor = (lab) => (lab === 'P1' ? '#2f7bff' : lab === 'P2' ? '#ff4757' : '#5b6378');
+const netTags = {}; // online: a colour for every player's name
+const tagColor = (lab) => netTags[lab] || (lab === 'P1' ? '#2f7bff' : lab === 'P2' ? '#ff4757' : '#5b6378');
 class Match {
   constructor(cfg) {
     this.cfg = cfg;
@@ -2276,11 +2277,12 @@ class Match {
     for (const p of this.players) {
       const lab = p.label;
       const x = p.x, y = (p.slideT >= 0 ? p.y - 96 : p.y - HEAD_Y - HEAD_R - 24);
-      const col = tagColor(lab);
+      const col = tagColor(lab), tw = lab.length > 3 ? Math.min(118, 20 + lab.length * 8.2) : 44;
       c.globalAlpha = 0.88;
-      rr(c, x - 22, y - 11, 44, 20, 9); c.fillStyle = col; c.fill();
+      rr(c, x - tw / 2, y - 11, tw, 20, 9); c.fillStyle = col; c.fill();
+      if (this.mine === p) { c.lineWidth = 3; c.strokeStyle = '#ffe14d'; c.stroke(); c.fillStyle = col; }
       poly(c, [x - 6, y + 8, x + 6, y + 8, x, y + 15]); c.fill();
-      txt(c, lab, x, y, { size: 12 });
+      txt(c, lab, x, y, { size: 12, maxW: tw - 10 });
       c.globalAlpha = 1;
     }
   }
@@ -2318,9 +2320,9 @@ class Match {
     for (let s = 0; s < 2; s++) this.drawSuperPanel(c, s);
   }
   superHint(p) {
-    if (p.ctrl === 'ai') return '';
+    if (p.ctrl === 'ai' || (this.mine && this.mine !== p)) return '';
     if (Touch.on) return 'TAP SUPER!';
-    if (p.ctrl === 'p2') return 'PRESS K';
+    if (p.ctrl === 'p2' && !this.mine) return 'PRESS K';
     return this.cfg.solo ? 'PRESS E OR SHIFT' : 'PRESS E';
   }
   drawSuperPanel(c, s) {
@@ -2331,9 +2333,9 @@ class Match {
     if (ps.length === 1) { this.drawSuperBar(c, ps[0], s, x, w); return; }
     const hints = [];
     ps.forEach((p, k) => {
-      const ry = 12 + k * 29, tagW = 46, tx = s === 0 ? x : x + w - tagW;
+      const ry = 12 + k * 29, tagW = this.mine ? 78 : 46, tx = s === 0 ? x : x + w - tagW;
       rr(c, tx, ry, tagW, 22, 9); c.fillStyle = tagColor(p.label); c.fill();
-      txt(c, p.label, tx + tagW / 2, ry + 11, { size: 13 });
+      txt(c, p.label, tx + tagW / 2, ry + 11, { size: 13, maxW: tagW - 8 });
       this.drawMeter(c, p, s, s === 0 ? x + tagW + 8 : x, ry + 5, w - tagW - 8, 12);
       if (p.charged) hints.push(p.label + ': KICK THE BALL!');
       else if (p.power >= 100 && this.superHint(p)) hints.push(p.label + ': ' + this.superHint(p));
@@ -2341,10 +2343,10 @@ class Match {
     if (hints.length) txt(c, hints.join('   '), x + w / 2, 86, { size: 14, color: ps[0].team.sup.c1, stroke: 'rgba(0,0,0,0.8)', lw: 5, maxW: w + 40 });
   }
   drawSuperBar(c, p, s, x, w) {
-    const S = p.team.sup, h = 18, y = 44, tagW = 54;
+    const S = p.team.sup, h = 18, y = 44, tagW = this.mine ? 104 : 54;
     const tx = s === 0 ? x : x + w - tagW;
     rr(c, tx, 12, tagW, 26, 10); c.fillStyle = tagColor(p.label); c.fill();
-    txt(c, p.label, tx + tagW / 2, 26, { size: 15 });
+    txt(c, p.label, tx + tagW / 2, 26, { size: 15, maxW: tagW - 10 });
     const full = p.power >= 100;
     txt(c, p.charged ? 'SUPER ARMED!' : full ? 'SUPER READY!' : 'SUPER', s === 0 ? x + tagW + 10 : x + w - tagW - 10, 26,
       { size: 14, align: s === 0 ? 'left' : 'right', color: full || p.charged ? S.c1 : 'rgba(255,255,255,0.85)', stroke: 'rgba(0,0,0,0.5)', lw: 3 });
@@ -3358,7 +3360,7 @@ const Touch = {
       txt(c, 'Tip: turn sideways for a bigger pitch', sw / 2, gb + 22, { size: 12, weight: 700, color: 'rgba(159,216,255,0.6)', maxW: sw - 20 });
     }
     for (const b of this.btns) {
-      const p = m ? m.players.find((q) => q.ctrl === (b.pl ? 'p2' : 'p1')) : null;
+      const p = m ? m.mine || m.players.find((q) => q.ctrl === (b.pl ? 'p2' : 'p1')) : null;
       const full = b.act === 'sup' && p && (p.power >= 100 || p.charged);
       const col = this.mode === 'versus' ? (b.pl === 0 ? '#5a9bff' : '#ff6b78') : '#ffffff';
       const r = b.r;
@@ -3473,36 +3475,55 @@ ensureBallArt(BALL_R * 2 * view.s * dpr);
 Game.set(new TitleScene());
 requestAnimationFrame((t) => { last = t; frame(t); });
 
-// =================================================================== MAIN ONLINE (dua HP menjalankan pertandingan yang sama)
+// =================================================================== PLAY ONLINE: every phone runs the same match, only the buttons travel
 if (window.SNSOnline) {
-  let net = null;
+  let net = null; const T = SNSOnline.t, TAG = [['#2f7bff', '#0f9bbd'], ['#ff4757', '#d97800']];
   class OnlineScene extends MatchScene {
     setPause() {} autoPause() {} quit() {} pointerDown() {}
+    touchMode() { return 'solo'; }   // one set of buttons per phone: move with the left thumb, jump, kick and super with the right
     update(dt) { this.t += dt; if (!net) return; applyHuman(net.pad, 0, true); net.lock.tick(dt); if (net) net.watch(this.match); }
+    draw(c) { const m = this.match; m.draw(c, Game.dt); m.drawHUD(c); m.drawBanners(c); }
   }
-  const idx = (id) => { const i = TEAMS.findIndex((t) => t.id === id); return i < 0 ? 0 : i; };
-  SNSOnline.init({ id: 'nsl', title: 'Nusantara Super League online', min: 2, max: 2, chip: 'top:auto;bottom:max(4px,env(safe-area-inset-bottom))',
-    settings: [{ k: 'dur', label: 'Lama pertandingan', def: 90, opts: [[60, '60 detik'], [90, '90 detik'], [120, '120 detik']] }, { k: 'fmt', label: 'Pemain', opts: [['1v1', '1 lawan 1'], ['2v2', '2 lawan 2 (dibantu komputer)']] }],
-    pick: { label: 'Pilih klubmu', opts: TEAMS.map((t) => [t.id, t.name]) },
+  const club = (id) => TEAMS.find((t) => t.id === id) || TEAMS[0];
+  SNSOnline.init({ id: 'nsl',
     start(R, i) {
-      const me = i.me === i.players[0].id ? 0 : 1, same = SNSOnline.same(i.seed), pad = { inp: touchState() };
-      const two = i.set.fmt === '2v2', cfg = { teams: i.players.map((p) => TEAMS[idx(p.pk)]), roster: two ? [['p1', 'ai'], ['p2', 'ai']] : [['p1'], ['p2']], diff: [1, 1], buddyDiff: 1, duration: i.set.dur, solo: true, format: i.set.fmt, onEnd() {} };
+      const pl = i.players, n = pl.length, me = pl.findIndex((p) => p.id === i.me), same = SNSOnline.same(i.seed), pad = { inp: touchState() };
+      const side = pl.map((p, k) => (n > 2 ? p.tm : k)), size = n > 2 || i.set.fmt === '2v2' ? 2 : 1, roster = [[], []];
+      side.forEach((s, k) => roster[s].push('p' + (k + 1))); roster.forEach((r) => { while (r.length < size) r.push('ai'); });
+      const teams = [0, 1].map((s) => club((pl[side.indexOf(s)] || pl[0]).pk.cl));
+      const cfg = { teams, roster, diff: [1, 1], buddyDiff: 1, duration: i.set.dur, solo: true, format: size === 2 ? '2v2' : '1v1', onEnd() {} };
       Sound.stopAmb(); let sc; same(() => { sc = new OnlineScene(cfg); });
-      const m = sc.match, q = [], hum = [m.players.find((p) => p.ctrl === 'p1'), m.players.find((p) => p.ctrl === 'p2')];
-      hum.forEach((p, k) => { p.label = i.players[k].n.toUpperCase(); }); m.sfx = (...a) => { q.push(a); };
+      const m = sc.match, q = [], hum = pl.map((p, k) => m.players.find((o) => o.ctrl === 'p' + (k + 1)));
+      hum.forEach((p, k) => { p.label = pl[k].n.toUpperCase(); netTags[p.label] = TAG[p.side][p.slot]; }); m.mine = hum[me];
+      if (teams[0] === teams[1]) m.players.forEach((p) => { if (p.side) { p.look = p.slot ? p.team.look : p.team.look2; p.number = p.slot ? p.team.number : p.team.number2; } }); // same club on both sides: at least different faces
+      m.sfx = (...a) => { q.push(a); };
       const os = m.step.bind(m); m.step = (dt) => { same(() => os(dt)); while (q.length) { const a = q.shift(); try { Sound[a[0]](a[1], a[2]); } catch (e) {} } };
       const pk = ['x', 'y', 'vx', 'vy', 'power', 'facing', 'stunT', 'slideT', 'kickT'], sy = SNSOnline.sync(() => [[m, ['state', 'stateT', 'timeLeft', 'golden']], [m.score, [0, 1]], [m.ball, ['x', 'y', 'vx', 'vy', 'held']], ...m.players.map((p) => [p, pk])]);
-      const put = (p, b) => { const n = p.inp; n.left = !!(b & 1); n.right = !!(b & 2); n.jump = !!(b & 4); if (b & 8) n.jumpP = true; if (b & 16) n.kickP = true; if (b & 32) n.supP = true; };
-      let done = 0;
-      net = { R, pad, lock: SNSOnline.lock({ me, delay: SNSOnline.delay(i.rtt), send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
-        sample() { const n = pad.inp, b = (n.left ? 1 : 0) | (n.right ? 2 : 0) | (n.jump ? 4 : 0) | (n.jumpP ? 8 : 0) | (n.kickP ? 16 : 0) | (n.supP ? 32 : 0); n.jumpP = n.kickP = n.supP = false; return b; },
-        step(a, b) { put(hum[0], a); put(hum[1], b); m.update(1 / 60); } }),
-        watch(mm) { if (mm.finished && !done) { done = 1; Sound.stopAmb(); if (i.host) { const r = mm.result(), w = r.winner === 1 ? [1, 0] : [0, 1]; R.finish(w.map((k) => ({ id: i.players[k].id, n: i.players[k].n, s: cfg.teams[k].name + ' ' + r.score[k] })), i.players[w[0]].n + ' menang ' + Math.max(...r.score) + '-' + Math.min(...r.score) + '!'); } } } };
+      const put = (p, b) => { const o = p.inp; o.left = !!(b & 1); o.right = !!(b & 2); o.jump = !!(b & 4); if (b & 8) o.jumpP = true; if (b & 16) o.kickP = true; if (b & 32) o.supP = true; };
+      const out = pl.map(() => 0); let done = 0;
+      const end = (order, title) => { if (done) return; done = 1; if (i.host) R.finish(order, title); };
+      const lock = SNSOnline.lock({ n, me, ids: pl.map((p) => p.id), names: pl.map((p) => p.n), ow: i.ow, send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
+        sample() { const o = pad.inp, b = (o.left ? 1 : 0) | (o.right ? 2 : 0) | (o.jump ? 4 : 0) | (o.jumpP ? 8 : 0) | (o.kickP ? 16 : 0) | (o.supP ? 32 : 0); o.jumpP = o.kickP = o.supP = false; return b; },
+        step(a) {
+          for (let k = 0; k < n; k++) {
+            if (out[k]) continue;
+            if (!lock.gone(k)) { put(hum[k], a[k]); continue; }
+            // someone left: the computer plays on in their place
+            out[k] = 1; const h = hum[k]; h.ctrl = 'ai'; h.inp = touchState(); same(() => { m.ai[m.players.indexOf(h)] = new AI(h, m, 1); });
+          }
+          m.update(1 / 60);
+          const left = pl.filter((p, k) => !out[k]); if (left.length === 1) end([{ id: left[0].id, n: left[0].n, s: T('Still standing!', 'Bertahan sampai akhir!') }, ...pl.filter((p) => p !== left[0]).map((p) => ({ id: p.id, n: p.n, s: T('Left the match', 'Keluar') }))], left[0].n + T(' wins!', ' menang!'));
+        } });
+      net = { R, pad, lock, watch(mm) {
+        if (!mm.finished || done) return; Sound.stopAmb();
+        const r = mm.result(), w = r.winner === 1 ? 1 : 0, row = (s) => pl.filter((p, k) => side[k] === s).map((p) => ({ id: p.id, n: p.n, r: s === w ? 1 : 2, s: teams[s].name + ' ' + r.score[s] }));
+        end([...row(w), ...row(1 - w)], (size === 2 && n > 2 ? teams[w].name : pl[side.indexOf(w)].n) + T(' wins ', ' menang ') + r.score[w] + '-' + r.score[1 - w] + '!');
+      } };
       window.__NSLnet = { m, net }; Game.set(sc); layout();
     },
-    fast(id, o) { if (net) net.lock.recv(o); },
-    players(l) { if (net && SNSOnline.R.host && l.some((p) => !p.on)) { const w = l.find((p) => p.on); SNSOnline.R.finish([{ id: w.id, n: w.n, s: '' }].concat(l.filter((p) => p !== w).map((p) => ({ id: p.id, n: p.n, s: 'Terputus' }))), w.n + ' menang!'); } },
-    stop() { if (net) net.lock.stop(); net = null; Sound.stopAmb(); Game.set(new MainMenu()); layout(); } });
+    fast(id, o) { if (net) net.lock.recv(id, o); },
+    players(l) { if (net) l.forEach((p, k) => { if (!p.on) net.lock.left(k); }); },
+    stop() { if (net) net.lock.stop(); net = null; for (const k in netTags) delete netTags[k]; Sound.stopAmb(); Game.set(new MainMenu()); layout(); } });
   const b = SNSOnline.button('position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom))'); document.body.appendChild(b);
   setInterval(() => { b.hidden = !(Game.scene instanceof TitleScene || Game.scene instanceof MainMenu); }, 250);
 }

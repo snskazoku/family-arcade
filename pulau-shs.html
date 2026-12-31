@@ -31,6 +31,7 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(
 header h1{font-size:clamp(32px,5vw,46px)}
 header p{margin:0;font-size:14px;opacity:.85}
 header .sp{margin-left:auto}
+.in-room header{min-height:50px;padding:6px 62px 6px 14px}.in-room header h1{font-size:20px}.in-room header p{display:none}
 </style>
 <header><h1 id="title">SNSKAZOKU BOARD GAME</h1><p>Main bergantian di satu perangkat, atau online</p><button class="alt sp" id="newGame" hidden>Permainan baru</button></header>
 
@@ -303,7 +304,7 @@ function render(){
   $('board').innerHTML=T.map((t,i)=>{const [x,y]=XY[i],isI=typeof t==='number',can=pick&&(S.ph==='ferry'||isI);
     const bg=isI?ISLC[t]:SPC[t][1];
     const inner=isI?`<b>${esc(isl(t))}</b><small>Cap dan bangun</small>`:`<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#10324A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SPI[t]}</svg><b>${SPC[t][0]}</b><small>${SPC[t][2]}</small>`;
-    const here=S.P.map((q,j)=>q.pos===i?av(q,'clamp(14px,2.2vw,28px)'):'').join('');
+    const here=S.P.map((q,j)=>q.pos===i?av(q,ON&&ON.on()?ON.pawn:'clamp(14px,2.2vw,28px)'):'').join('');
     return `<div class="sq${can?' pick':''}${p.pos===i?' here':''}" style="grid-column:${x+1};grid-row:${y+1};background:${bg}" ${can?`role="button" tabindex="0" data-a="space" data-v="${i}" aria-label="Pergi ke ${esc(name(i))}"`:''}>${inner}<div class="pawns">${here}</div></div>`}).join('')+
    `<div id="mid">${S.isl.map((n,i)=>`<div class="isle"><svg class="sh" aria-hidden="true" viewBox="0 0 200 110">${ISHAPE[i].map(d=>`<path d="${d}" fill="${ISLC[i]}" stroke="#10324A" stroke-width="2.5" stroke-linejoin="round"/>`).join('')}</svg><div class="plots">${[0,1,2,3].map(k=>{const f=S.plots[i][k];return f?`<div class="plot f" style="border-color:${S.P[f.o].col}" title="${esc(B.find(b=>b.k===f.k).n)} milik ${esc(S.P[f.o].n)}">${ICON[f.k]}</div>`:'<div class="plot"></div>'}).join('')}</div><div class="tag" style="background:${ISLC[i]}">${esc(n)}</div></div>`).join('')}</div>`;
   $('who').innerHTML=S.over?'Selesai!':`<span style="color:${p.col}">${esc(p.n)}</span>`;
@@ -337,27 +338,29 @@ H?.snapshot(()=>({S,cfg}));
 const boot=d=>{if(d&&d.cfg)cfg=d.cfg;if(d&&d.S){S=d.S;start()}else show()};
 H?.ready?H.ready(boot):boot(H?.data??{});
 
-/* ===== MAIN ONLINE: pembuat room menghitung aturan, HP lain mengirim pilihan ===== */
+/* ===== ONLINE: the table leader's phone keeps the rules, the others send their choices. Every player's icon is their own character ===== */
 if(window.SNSOnline){
- let R=null,host=false,meI=-1,keepS=null,t0=0,fin=0;
+ let R=null,host=false,meI=-1,keepS=null,t0=0,fin=0,pics=[],joy=[];const TT=SNSOnline.t;
  const pack=()=>({...S,P:S.P.map(({ph,...q})=>q),log:S.log.slice(0,14)}),push=()=>R&&R.setState(pack());
  const OK={roll:['roll'],adjust:['go','dir'],build:['build','nobuild'],vote:['vote','count'],ferry:['space'],boat:['space'],fish:['fish'],give:['give'],done:['next']};
  const legal=(i,a,v)=>{if(i<0||S.spin||!(OK[S.ph]||[]).includes(a))return false;if(a==='vote')return new RegExp('^'+i+',[01]$').test(v);if(i!==S.cur)return false;const p=cur();
   if(a==='go')return(has(p,'mercusuar')?[S.roll-1,S.roll,S.roll+1]:[S.roll]).filter(x=>x>=1).includes(+v);if(a==='dir')return law('dua');if(a==='build'){const b=B.find(x=>x.k===v);return b&&!has(p,v)&&cost(p,b)<=p.c}
   if(a==='space')return +v>=0&&+v<24&&(S.ph==='ferry'||typeof T[+v]==='number');if(a==='give')return +v!==S.cur&&!!S.P[+v];return true};
- const after=()=>{push();if(S.over&&!fin){fin=setTimeout(()=>{const w=S.P.find(q=>q.n===S.over);R&&R.finish(S.P.slice().sort((a,b)=>(b===w)-(a===w)||b.b.length-a.b.length||b.c-a.c).map(q=>({id:q.id,n:q.n,s:q.b.length+' bangunan, '+money(q.c)})))},4500)}};
+ const after=()=>{push();if(S.over&&!fin){fin=setTimeout(()=>{const w=S.P.find(q=>q.n===S.over);R&&R.finish(S.P.slice().sort((a,b)=>(b===w)-(a===w)||b.b.length-a.b.length||b.c-a.c).map(q=>({id:q.id,n:q.n,s:q.b.length+TT(' buildings, ',' bangunan, ')+money(q.c)})))},4500)}};
  const absent=()=>{if(!host||!S||S.over||S.spin)return;const on=id=>R.players().some(p=>p.id===id&&p.on);let k=0,ch=0;while(!on(cur().id)&&k++<S.P.length){if(S.ph==='vote'){act.count()}if(S.over)break;log(cur().n+' terputus, gilirannya dilewati.');next();ch=1}if(ch)after()};
- const post=()=>{const my=meI===S.cur,vote=S.ph==='vote';if(S.over)return;if(!my)$('msg').textContent=vote?'Pilih Ya atau Tidak untuk aturan ini.':'Giliran '+cur().n+'. Tunggu, ya.';
+ const post=()=>{const my=meI===S.cur,vote=S.ph==='vote';document.querySelectorAll('#ps input').forEach(e=>e.remove());if(S.over)return;if(!my)$('msg').textContent=vote?'Pilih Ya atau Tidak untuk aturan ini.':'Giliran '+cur().n+'. Tunggu, ya.';
   document.querySelectorAll('#acts button').forEach(b=>{if(b.dataset.a==='vote'?!b.dataset.v.startsWith(meI+','):!my)b.style.display='none'});if(!my)document.querySelectorAll('.sq.pick').forEach(e=>e.classList.remove('pick'));$('newGame').hidden=true};
- ON={click(b){const a=b.dataset.a,v=b.dataset.v;if(b.classList.contains('sq')&&!b.classList.contains('pick'))return;if(legal(meI,a,v))R.act({a,v})},on:()=>!!R};
+ ON={pawn:'clamp(24px,3.6vw,42px)',click(b){const a=b.dataset.a,v=b.dataset.v;if(b.classList.contains('sq')&&!b.classList.contains('pick'))return;if(legal(meI,a,v))R.act({a,v})},on:()=>!!R};
  const draw=()=>{if(S.spin){render();post();$('acts').innerHTML='<div class="rollbox"><div class="die spin" id="spin"></div><span>'+(S.spin.a==='fish'?'Memancing...':'Dadu berputar...')+'</span></div>';const n=S.spin.id,r=S.spin.r;let k=0;clearInterval(t0);const face=x=>{const d=$('spin');if(d)d.innerHTML=[1,2,3,4,5,6,7,8,9].map(i=>DOTS[x].includes(i)?'<i></i>':'<span></span>').join('')};t0=setInterval(()=>{if(++k>11||!S||!S.spin||S.spin.id!==n){clearInterval(t0);const d=$('spin');if(d)d.classList.remove('spin');face(r)}else face(die())},85)}else{clearInterval(t0);render();post()}};
- SNSOnline.init({id:'pulau',chip:'top:auto;bottom:6px;left:6px;transform:none',title:'Board Game online',min:2,max:5,late:true,
-  start(r,i){R=r;host=i.host;fin=0;keepS=S;S=null;if(host){const old=cfg;cfg={n:i.players.length,names:i.players.map(p=>p.n),g:'SNSKAZOKU BOARD GAME',isl:old.isl,ph:DEFPH.slice()};begin();cfg=old;S.P.forEach((q,k)=>{q.id=i.players[k].id;const same=S.P.filter((z,j)=>j<k&&z.n===q.n).length;if(same)q.n+=' '+(same+1)});after()}else SNSOnline.note('Menunggu papan dari pembuat room…')},
-  state(s){SNSOnline.note('');if(!host)S={...s,P:s.P.map((q,k)=>({...q,ph:DEFPH[k]||''}))};meI=S.P.findIndex(q=>q.id===R.me);$('setup').hidden=true;$('game').hidden=false;$('title').textContent=S.g;draw()},
+ window.__board={get S(){return S}};
+ SNSOnline.init({id:'board',
+  start(r,i){R=r;host=i.host;fin=0;keepS=S;S=null;const again=()=>{if(R&&S&&!S.spin){S.P.forEach((q,k)=>q.ph=pics[k]);render();post()}};pics=SNSOnline.faces(i.players,(k,u)=>{pics[k]=u;again()});joy=SNSOnline.faces(i.players,(k,u)=>{joy[k]=u},'benar');
+   if(host){const old=cfg;cfg={n:i.players.length,names:i.players.map(p=>p.n),g:'SNSKAZOKU BOARD GAME',isl:old.isl,ph:pics.slice()};begin();cfg=old;S.P.forEach((q,k)=>{q.id=i.players[k].id;q.n=i.players[k].n;q.ph=pics[k]});after()}else SNSOnline.note(TT('Setting up the board…','Menyiapkan papan…'))},
+  state(s){SNSOnline.note('');if(!host)S={...s,P:s.P.map((q,k)=>({...q,ph:pics[k]||''}))};if(S.over)S.P.forEach((q,k)=>{if(q.n===S.over)q.ph=joy[k]||q.ph});meI=S.P.findIndex(q=>q.id===R.me);$('setup').hidden=true;$('game').hidden=false;$('title').textContent=S.g;draw()},
   act(id,o){const i=S.P.findIndex(q=>q.id===id);if(!o||!legal(i,o.a,o.v))return;if(o.a==='roll'||o.a==='fish'){S.spin={a:o.a,r:die(),id:Math.random()};push();const sp=S.spin;setTimeout(()=>{if(!R||S.spin!==sp)return;S.spin=0;act[sp.a](sp.r);after();absent()},1700);return}
    act[o.a](o.v);if(o.a==='vote'&&S.P.every((q,k)=>S.vt[k]!==undefined||!R.players().some(p=>p.id===q.id&&p.on)))act.count();after();absent()},
   players(){absent()},stop(){clearTimeout(fin);clearInterval(t0);SNSOnline.note('');R=null;S=keepS;show();if(S)render()}});
- $('setup').prepend(Object.assign(SNSOnline.button('width:100%;font-size:22px;min-height:56px;margin-bottom:16px'),{textContent:'Main online dari HP masing-masing'}));
+ $('setup').prepend(SNSOnline.button('width:100%;font-size:22px;min-height:56px;margin-bottom:16px','',TT('Play online, each on your own phone','Main online dari HP masing-masing')));
 }
 }
 </script>

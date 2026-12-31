@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible+i{outline:3px solid var(--gold);outline
 <meta name="theme-color" content="#1b1446">
 </head>
 <body>
-<script src="sns-online.js"></script>
+<style>.in-room #pauseBtn{visibility:hidden}</style><script src="sns-online.js"></script>
 
 <canvas id="gl" aria-label="Race view"></canvas>
 <canvas id="fx"></canvas>
@@ -2300,7 +2300,7 @@ class Race {
     // racers
     const T = this.track, W = T.W, gs = T.startS;
     this.racers = [];
-    const pc = Object.assign({}, SAVE.equip);
+    const pc = Object.assign({}, this.net ? this.net.cars[this.net.me] : SAVE.equip);
     const player = this.player = this.makeRacer('You', pc, { physical: true }, true);
     if (this.isBoss) {
       const b = this.boss, bc = { body: 'boss', paint: 'gun', glow: 'red', glowMode: 'pulse', wheel: 'blades' };
@@ -4385,19 +4385,23 @@ class OnlineRace extends Race {
     N.players.forEach((p, i) => {
       const s = gs - 6 - Math.floor(i / 3) * 10, x = [-0.27, 0, 0.27][i % 3] * W;
       if (p.id === N.me) { me.s = s; me.x = x; return; }
-      const cfg = N.cars[p.id] || { body: 'tuner', paint: PAINTS[i % PAINTS.length].id, glow: 'none', glowMode: 'static', wheel: 'sport', sticker: 'none' };
+      const cfg = N.cars[p.id];
       let r; const n = this.racers.length;
       try { r = this.makeRacer(p.n, cfg, { cheap: true }, false); } catch (e) { this.racers.length = n; r = this.makeRacer(p.n, { body: 'tuner', paint: PAINTS[0].id, glow: 'none', glowMode: 'static', wheel: 'sport', sticker: 'none' }, { cheap: true }, false); }
-      r.remote = p.id; r.s = s; r.x = x; r.color = AI_COLORS[i % AI_COLORS.length] || '#ffc928'; r.net = { s, x, v: 0, yaw: 0, t: this.t }; this.rem[p.id] = r;
-      const c = mkCanvas(256, 64), g = c.getContext('2d'); g.font = '700 38px sans-serif'; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = '#000a'; g.strokeText(p.n, 128, 45); g.fillStyle = '#fff'; g.fillText(p.n, 128, 45);
-      const tx = this.D(new THREE.CanvasTexture(c)), sp = new THREE.Sprite(this.D(new THREE.SpriteMaterial({ map: tx, depthWrite: false, fog: false }))); sp.scale.set(5, 1.25, 1); sp.position.y = 3; r.car.group.add(sp);
+      r.remote = p.id; r.s = s; r.x = x; r.color = findItem('paint', cfg.paint).hex || AI_COLORS[i % AI_COLORS.length]; r.net = { s, x, v: 0, yaw: 0, t: this.t }; this.rem[p.id] = r;
+      // name and face floating above the car
+      const c = mkCanvas(320, 72), g = c.getContext('2d'), tx = this.D(new THREE.CanvasTexture(c)), av = SNSOnline.avatar();
+      const tag = f => { g.clearRect(0, 0, 320, 72); g.font = '700 38px "Baloo 2", sans-serif'; const w = Math.min(210, g.measureText(p.n).width), x0 = (320 - w - (f ? 72 : 0)) / 2; if (f) g.drawImage(f, x0, 2, 68, 68); g.textAlign = 'left'; g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#000c'; const tx0 = x0 + (f ? 76 : 0); g.strokeText(p.n, tx0, 49, 210); g.fillStyle = '#fff'; g.fillText(p.n, tx0, 49, 210); tx.needsUpdate = true; };
+      tag(); if (av) av.canvas(p.c, 'benar', '', 136, 136, '#9ED8F0').then(f => { f.getContext('2d').getImageData(0, 0, 1, 1); tag(f); }).catch(() => {});
+      const sp = new THREE.Sprite(this.D(new THREE.SpriteMaterial({ map: tx, depthWrite: false, fog: false }))); sp.scale.set(5.6, 1.26, 1); sp.position.y = 3; r.car.group.add(sp); r.tag = sp;
     });
-    me.stats = carStats({ body: 'muscle', wheel: 'sport' });
+    if (!N.own) me.stats = carStats({ body: 'muscle', wheel: 'sport' });   // fair race: every car drives the same
     this.placeAll(0); this.camInit();
   }
   update(dt, inp) {
     if (!this.go) { this.stateT = 0; this.state = 'countdown'; inp = { steer: 0 }; }
     super.update(dt, inp);
+    for (const id in this.rem) { const r = this.rem[id], k = clamp(r.tag.getWorldPosition(this.tagV || (this.tagV = new THREE.Vector3())).distanceTo(this.g.camera.position) / 17, 0.3, 1); r.tag.scale.set(5.6 * k, 1.26 * k, 1); }   // names keep a sensible size when a car is right beside you
     this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 0.1; const p = this.player; this.net.R.fast([+p.s.toFixed(1), +p.x.toFixed(2), +p.speed.toFixed(1), +p.yaw.toFixed(2), p.nitroOn ? 1 : 0, p.finished ? 1 : 0]); }
   }
   recv(id, d) { const r = this.rem[id]; if (r && Array.isArray(d)) { r.net = { s: +d[0] || 0, x: +d[1] || 0, v: +d[2] || 0, yaw: +d[3] || 0, t: this.t }; r.nitroOn = !!d[4]; } }
@@ -4417,33 +4421,35 @@ class OnlineRace extends Race {
 const fmtTime = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
 function onlineSetup(g) {
   if (!window.SNSOnline) return;
-  let net = null, H = null; const pause = g.pause.bind(g), endRace = g.endRace.bind(g);
+  const T = SNSOnline.t; let net = null, H = null; const pause = g.pause.bind(g), endRace = g.endRace.bind(g);
   g.pause = on => { if (!net) pause(on); };
-  g.endRace = r => { if (!r.online) return endRace(r); SAVE.coins += r.coinsGot; persist(); g.audio.engineStop(); SNSOnline.note('Menunggu pemain lain sampai finis…'); };
+  g.endRace = r => { if (!r.online) return endRace(r); SAVE.coins += r.coinsGot; persist(); g.audio.engineStop(); SNSOnline.note(T('Waiting for the others to finish…', 'Menunggu pemain lain sampai finis…')); };
   const run = i => {
     const level = i.set.lv, map = mapById(i.set.map || 1 + i.seed % MAPS.length); g.ui.busy(true);
     setTimeout(() => {
       if (!net) return; if (g.race) { g.race.dispose(); g.race = null; }
       const race = new OnlineRace(g, map, level, net); try { race.build(); } catch (e) { console.error(e); g.ui.busy(false); net.R.leave(); return; }
       g.race = race; g.state = 'race'; g.camera.near = 0.1; g.camera.far = 1300; g.onResize(); g.ui.closeModal(); g.ui.screen('hud'); g.ui.hudStart(race); $('#hLv').textContent = 'ONLINE';
-      try { g.renderer.compile(race.scene, g.camera); } catch (_) {} g.ui.busy(false); g.audio.engineStart(); if (g.gestured) g.music.play('race'); g.ftN = 0; if (net.go) race.go = true; else SNSOnline.note('Menunggu semua pemain siap di garis start…');
+      try { g.renderer.compile(race.scene, g.camera); } catch (_) {} g.ui.busy(false); g.audio.engineStart(); if (g.gestured) g.music.play('race'); g.ftN = 0; if (net.go) race.go = true; else SNSOnline.note(T('Waiting for everyone at the start line…', 'Menunggu semua pemain siap di garis start…'));
       net.R.act({ ld: 1 });
     }, 60);
   };
   const check = () => { if (!H || !net) return; const on = net.R.players().filter(p => p.on);
-    if (!H.go && (on.every(p => H.ld[p.id]) || Date.now() - H.t0 > 25000)) { H.go = 1; net.R.setState({ go: 1, cars: H.cars }); }
+    if (!H.go && (on.every(p => H.ld[p.id]) || Date.now() - H.t0 > 25000)) { H.go = 1; net.R.setState({ go: 1 }); }
     const done = on.filter(p => H.fin[p.id]); if (done.length && !H.end && (done.length === on.length || Date.now() - H.t1 > 60000)) {
-      H.end = 1; const rk = net.players.map(p => ({ id: p.id, n: p.n, t: H.fin[p.id] || 1e6 - (g.race && g.race.rem[p.id] ? g.race.rem[p.id].s : g.race ? g.race.player.s : 0), s: H.fin[p.id] ? fmtTime(H.fin[p.id]) : 'Belum finis' })).sort((a, b) => a.t - b.t);
+      H.end = 1; const rk = net.players.map(p => ({ id: p.id, n: p.n, t: H.fin[p.id] || 1e6 - (g.race && g.race.rem[p.id] ? g.race.rem[p.id].s : g.race ? g.race.player.s : 0), s: H.fin[p.id] ? fmtTime(H.fin[p.id]) : T('Did not finish', 'Belum finis') })).sort((a, b) => a.t - b.t);
       const R = net.R; setTimeout(() => R.finish(rk.map(({ id, n, s }) => ({ id, n, s }))), 2500); } };
-  SNSOnline.init({ id: 'turbo', title: 'Turbo Rush online', min: 2, max: 6, chip: 'top:auto;bottom:max(6px,env(safe-area-inset-bottom))',
-    settings: [{ k: 'map', label: 'Lintasan', def: 0, opts: [[0, 'Acak']].concat(MAPS.map(m => [m.id, m.name + ' (' + m.theme.name + ')'])) }, { k: 'lv', label: 'Lalu lintas', def: 6, opts: [[2, 'Sepi'], [6, 'Sedang'], [17, 'Ramai']] }],
-    start(R, i) { const e = SAVE.equip; net = { R, me: i.me, players: i.players, cars: {}, go: 0 }; H = i.host ? { ld: {}, fin: {}, cars: {}, t0: Date.now(), go: 0 } : null; g.onFirstGesture();
-      R.act({ car: { body: e.body, paint: e.paint, glow: e.glow, glowMode: e.glowMode, wheel: e.wheel, sticker: 'none' } }); SNSOnline.note('Menyiapkan lintasan…'); net.wait = setTimeout(() => { if (net && !net.up) { net.up = 1; run(i); } }, 6000); net.i = i; if (H) H.iv = setInterval(check, 500); },
-    act(id, o) { if (!H) return; if (o.car) { H.cars[id] = o.car; const on = net.R.players().filter(p => p.on); if (on.every(p => H.cars[p.id])) net.R.setState({ cars: H.cars }); } if (o.ld) H.ld[id] = 1; if (o.fin > 0 && !H.fin[id]) { H.fin[id] = +o.fin; if (!H.t1) H.t1 = Date.now(); } check(); },
-    state(s) { if (!net) return; net.cars = s.cars || {}; if (!net.up) { net.up = 1; clearTimeout(net.wait); run(net.i); } if (s.go) { net.go = 1; if (g.race && g.race.online && !g.race.go) { g.race.go = true; SNSOnline.note(''); } } },
+  SNSOnline.init({ id: 'turbo',
+    start(R, i) {
+      const cars = {}; for (const p of i.players) { const k = p.pk || {}; cars[p.id] = { body: findItem('body', k.b).id, paint: findItem('paint', k.p).id, glow: findItem('glow', k.g).id, glowMode: 'pulse', wheel: 'sport', sticker: 'none' }; }
+      net = { R, me: i.me, players: i.players, cars, own: i.set.pw === 'own', go: 0 }; H = i.host ? { ld: {}, fin: {}, t0: Date.now(), go: 0 } : null; g.onFirstGesture();
+      SNSOnline.note(T('Building the track…', 'Menyiapkan lintasan…')); run(i); if (H) H.iv = setInterval(check, 500); },
+    act(id, o) { if (!H) return; if (o.ld) H.ld[id] = 1; if (o.fin > 0 && !H.fin[id]) { H.fin[id] = +o.fin; if (!H.t1) H.t1 = Date.now(); } check(); },
+    state(s) { if (!net) return; if (s.go) { net.go = 1; if (g.race && g.race.online && !g.race.go) { g.race.go = true; SNSOnline.note(''); } } },
+    players() { check(); },
     fast(id, d) { if (g.race && g.race.online) g.race.recv(id, d); },
-    stop() { if (H) clearInterval(H.iv); if (net) clearTimeout(net.wait); net = H = null; SNSOnline.note(''); g.ui.busy(false); g.toMenu(); } });
-  const b = SNSOnline.button('', 'btn white'); b.innerHTML = '<span>MAIN ONLINE</span>'; document.querySelector('#raceCard .row3').after(b);
+    stop() { if (H) clearInterval(H.iv); net = H = null; SNSOnline.note(''); g.ui.busy(false); g.toMenu(); } });
+  const b = SNSOnline.button('', 'btn white'); b.innerHTML = '<span>PLAY ONLINE</span>'; document.querySelector('#raceCard .row3').after(b);
 }
 new Game(); onlineSetup(window.__game);
 

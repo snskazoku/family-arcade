@@ -21,54 +21,54 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{o
 .card table{position:absolute;left:0;right:0;bottom:0;width:100%;background:#fff;color:#08251a;border-collapse:collapse;font-size:8.6cqw;font-weight:800;line-height:1.24}.card td{padding:0 5%}.card td:last-child{text-align:right}.card tr.on{background:var(--y)}
 .card.back{background:repeating-linear-gradient(45deg,#14284B 0 12px,#234E9C 12px 24px)}.card.back::after{content:"NSL";position:absolute;inset:0;display:grid;place-items:center;font-size:30cqw;font-weight:800}
 #play{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px 12px 48px;max-width:900px;margin:auto}
-#sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center;padding-top:34px}#sc b{font-size:40px;line-height:1;background:#fff;color:var(--ink);border-radius:14px;padding:4px 16px}#sc span{font-size:18px;overflow-wrap:anywhere}#sc small{grid-column:1/-1;font-size:15px}
+#sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}#sc b{font-size:40px;line-height:1;background:#fff;color:var(--ink);border-radius:14px;padding:4px 16px}#sc span{font-size:18px;overflow-wrap:anywhere;line-height:1.1}#sc img{display:block;width:52px;height:52px;margin:0 auto 2px}#sc small{grid-column:1/-1;font-size:15px}
 #ar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,130px) minmax(0,150px);justify-content:center;align-items:center;gap:10px;text-align:center}
 #ar .slot{border:3px dashed #ffffff80;border-radius:14px;aspect-ratio:5/7.4;display:grid;place-items:center}#ar .slot .card{border-width:4px}#ar .slot.win{border:3px solid var(--y);box-shadow:0 0 0 5px var(--y)}
 #res{font-size:26px;font-weight:800;line-height:1.1}#res small{display:block;font-size:15px}
 #tip{text-align:center;font-size:19px;margin:6px 0;min-height:1.4em}#pw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:560px;margin:0 auto 8px}#pw button{padding:0 4px}#pw [aria-pressed=true]{background:#fff;outline:4px solid var(--y)}
 #hd{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:760px;margin:auto}#hd button.card:not(:disabled):hover{transform:translateY(-6px)}#hd .card:disabled{opacity:1}
 @media(max-width:560px){#hd{grid-template-columns:repeat(3,minmax(0,1fr));max-width:340px}#ar{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);max-width:350px;width:100%;margin:auto}#res{font-size:20px}}
-@media(orientation:landscape) and (max-height:520px){#play{grid-template:auto 1fr/300px 1fr;padding-bottom:10px}#sc{padding-top:4px;grid-column:1/-1;padding-left:50px}#sc b{font-size:26px}#sc small{grid-column:auto}#sc{grid-template-columns:1fr auto 1fr auto}#ar{grid-template-columns:104px 72px 104px;gap:6px}#res{font-size:18px}#hd{gap:4px}#tip{margin:0 0 4px;font-size:16px}}
+@media(orientation:landscape) and (max-height:520px){#play{grid-template:auto 1fr/300px 1fr;padding-bottom:10px}#sc{padding-top:4px;grid-column:1/-1;padding-left:50px}#sc b{font-size:26px}#sc img{display:inline-block;width:30px;height:30px;vertical-align:middle;margin:0 6px 0 0}#sc small{grid-column:auto}#sc{grid-template-columns:1fr auto 1fr auto}#ar{grid-template-columns:104px 72px 104px;gap:6px}#res{font-size:18px}#hd{gap:4px}#tip{margin:0 0 4px;font-size:16px}}
 .flip{animation:fl .4s}@keyframes fl{from{transform:rotateY(90deg)}}@media(prefers-reduced-motion:reduce){.flip{animation:none}}
 </style></head><body>
 <script src="sns-online.js"></script>
-<main id="home"><div><div class="fan" id="fan"></div><h1>Adu Kartu NSL</h1><p>Main online berdua. Pilih klub, sebut satu kekuatan, lalu buka kartu. Angka yang lebih besar mencetak gol!</p><div id="btn"></div></div></main>
+<main id="home"><div><div class="fan" id="fan"></div><h1>Adu Kartu NSL</h1><p id="intro"></p><div id="btn"></div></div></main>
 <main id="play" hidden><div id="sc"></div><div id="ar"><div class="slot" id="s0"></div><div id="res" aria-live="polite"></div><div class="slot" id="s1"></div></div><div><p id="tip" role="status"></p><div id="pw"></div><div id="hd"></div></div></main>
 <script>
-{const $=i=>document.getElementById(i),POW=['SERANG','TAHAN','CEPAT','TEKNIK'],esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+{const $=i=>document.getElementById(i),TT=SNSOnline.t,POW=TT(0,1)?['SERANG','TAHAN','CEPAT','TEKNIK']:['ATTACK','DEFEND','SPEED','SKILL'],esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CL=[['voltrex','VOLTREX','#2459d6','#0d2c7a'],['doublerex','DOUBLE REX','#5fa327','#2c5a0c'],['blackrouve','BLACK ROUVE','#4a4a55','#17171c'],['boround','BOROUND','#d99a10','#1c7a30'],['srf','SRF FC','#d62b3a','#8c1322'],['pxg','PXG','#2c3fb5','#141d5c'],['milano','MILANO FC','#1d97a8','#0c5561'],['munich','MUNICH FC','#d7303a','#1f2c8c']];
 // 9 pemain (jumlah kekuatan sama) + 1 kartu logo yang bernilai 10
 const MIX=[[8,2,6,4],[7,3,8,2],[9,1,5,5],[3,8,5,4],[2,8,4,6],[4,7,6,3],[5,5,4,6],[4,4,4,8],[6,5,3,6]],NUM=[9,11,7,4,1,5,8,10,6];
 const st=id=>{const[c,k]=id.split(':').map(Number);if(k===9)return[10,10,10,10];const a=[...MIX[k]];let s=c*97+k*31+5;for(let i=0;i<2;i++){s=(s*1103515245+12345)%2147483648;const f=s%4,t=(s>>4)%4;if(f!==t&&a[f]>1&&a[t]<9){a[f]--;a[t]++}}return a};
-const face=(id,k=-1,tag='div',x='')=>{const[c,n]=id.split(':').map(Number),l=CL[c],lg=n===9;return`<${tag} class="card ${lg?'lg':''}" style="--a:${l[2]};--b:${l[3]}" ${x}><span class="no">${lg?'':NUM[n]}</span>${lg?'':`<img class="bd" src="nsl-adu-kartu/logo-${l[0]}.webp" alt="">`}<img class="pl" src="nsl-adu-kartu/${lg?'logo':'main'}-${l[0]}.webp" alt="${l[1]} ${lg?'logo':'nomor '+NUM[n]}"><table>${st(id).map((v,i)=>`<tr class="${i===k?'on':''}"><td>${POW[i]}</td><td>${v}</td></tr>`).join('')}</table></${tag}>`};
+const face=(id,k=-1,tag='div',x='')=>{const[c,n]=id.split(':').map(Number),l=CL[c],lg=n===9;return`<${tag} class="card ${lg?'lg':''}" style="--a:${l[2]};--b:${l[3]}" ${x}><span class="no">${lg?'':NUM[n]}</span>${lg?'':`<img class="bd" src="nsl-adu-kartu/logo-${l[0]}.webp" alt="">`}<img class="pl" src="nsl-adu-kartu/${lg?'logo':'main'}-${l[0]}.webp" alt="${l[1]} ${lg?'logo':TT('number ','nomor ')+NUM[n]}"><table>${st(id).map((v,i)=>`<tr class="${i===k?'on':''}"><td>${POW[i]}</td><td>${v}</td></tr>`).join('')}</table></${tag}>`};
 const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 $('fan').innerHTML=face('0:2')+face('2:9')+face('5:0');
-let R=null,S=null,H=null,me=0,mine=-1,tm=0,shown='';
+let R=null,S=null,H=null,me=0,mine=-1,tm=0,shown='',pics=[],who=[];const fc=p=>{const k=who.indexOf(p.id);return pics[k]?`<img src="${pics[k]}" alt="">`:''};
 const push=()=>R&&R.setState(H),nm=i=>H.p[i].n;
 
 function reveal(){const[a,b]=H.pick,x=st(a)[H.k],y=st(b)[H.k];H.w=x>y?0:y>x?1:-1;if(H.w>=0)H.p[H.w].g++;H.p.forEach((p,i)=>{p.hand=p.hand.filter(c=>c!==H.pick[i]);p.used.push(H.pick[i])});H.ph='show';H.round++;push();tm=setTimeout(next,4200)}
 function next(){H.pick=[null,null];H.k=-1;H.w=-1;H.turn=1-H.turn;if(H.round<6){H.ph='call';push();return absent()}if(H.p[0].g!==H.p[1].g)return end();H.ph='pen0';push();tm=setTimeout(pen,3000)}
 function pen(){if(!H.pen||!H.pen[0].length)H.pen=[mix(H.p[0].used),mix(H.p[1].used)];const a=H.pen[0].pop(),b=H.pen[1].pop(),x=st(a)[3],y=st(b)[3];H.pick=[a,b];H.k=3;H.w=x>y?0:y>x?1:-1;H.ph='pen';if(H.w>=0)H.p[H.w].g++;push();tm=setTimeout(()=>H.w<0?pen():end(),3500)}
-function end(){const w=H.p[0].g>H.p[1].g?0:1;R.finish([w,1-w].map(i=>({id:H.p[i].id,n:H.p[i].n,s:H.p[i].g+' gol'})),nm(w)+' menang '+H.p[w].g+'-'+H.p[1-w].g+'!')}
-function absent(){if(!H||!R)return;const l=R.players(),off=H.p.findIndex(p=>!l.some(q=>q.id===p.id&&q.on));if(off>=0&&!H.done){H.done=1;clearTimeout(tm);R.finish([{id:H.p[1-off].id,n:nm(1-off),s:''},{id:H.p[off].id,n:nm(off),s:'Terputus'}],nm(1-off)+' menang!')}}
+function end(){const w=H.p[0].g>H.p[1].g?0:1;R.finish([w,1-w].map(i=>({id:H.p[i].id,n:H.p[i].n,s:H.p[i].g+TT(' goals',' gol')})),nm(w)+TT(' wins ',' menang ')+H.p[w].g+'-'+H.p[1-w].g+'!')}
+function absent(){if(!H||!R)return;const l=R.players(),off=H.p.findIndex(p=>!l.some(q=>q.id===p.id&&q.on));if(off>=0&&!H.done){H.done=1;clearTimeout(tm);R.finish([{id:H.p[1-off].id,n:nm(1-off),s:''},{id:H.p[off].id,n:nm(off),s:TT('Left the match','Keluar')}],nm(1-off)+TT(' wins!',' menang!'))}}
 function draw(){const s=S,I=me,O=1-me,p=s.p,on=s.ph==='show'||s.ph==='pen';
- $('sc').innerHTML=`<span>${esc(p[I].n)} (kamu)</span><b>${p[I].g} – ${p[O].g}</b><span>${esc(p[O].n)}</span><small>${s.ph.startsWith('pen')?'Adu penalti':'Ronde '+Math.min(6,s.round+(s.ph==='show'?0:1))+' dari 6'}</small>`;
+ $('sc').innerHTML=`<span>${fc(p[I])}${esc(p[I].n)}</span><b>${p[I].g} – ${p[O].g}</b><span>${fc(p[O])}${esc(p[O].n)}</span><small>${s.ph.startsWith('pen')?TT('Penalties','Adu penalti'):TT('Round ','Ronde ')+Math.min(6,s.round+(s.ph==='show'?0:1))+TT(' of 6',' dari 6')}</small>`;
  const key=JSON.stringify([s.pick.map(x=>on?x:!!x),on,mine]);if(key!==shown){shown=key;[I,O].forEach((q,z)=>{const c=s.pick[q],h=on&&c?face(c,s.k):c?(z===0?face(c,s.k):'<div class="card back"></div>'):'';$('s'+z).innerHTML=h.replace('class="card','class="flip card');$('s'+z).classList.toggle('win',on&&s.w===q)})}
- $('res').innerHTML=on?`<small>${POW[s.k]}</small>${s.w<0?'Sama':s.w===I?'GOL!':'Gol lawan'}`:s.k>=0?`<small>Kekuatan</small>${POW[s.k]}`:'';
+ $('res').innerHTML=on?`<small>${POW[s.k]}</small>${s.w<0?TT('Draw','Sama'):s.w===I?TT('GOAL!','GOL!'):TT('They score','Gol lawan')}`:s.k>=0?`<small>${TT('Power','Kekuatan')}</small>${POW[s.k]}`:'';
  const my=s.turn===I,done=!!s.pick[I];
- $('tip').textContent=s.ph==='call'?my?'Giliranmu: sebut satu kekuatan!':p[O].n+' sedang memilih kekuatan…':s.ph==='pick'?done?'Kartumu sudah ditaruh. Menunggu '+p[O].n+'…':(my?'Kamu':p[O].n)+' menyebut '+POW[s.k]+'. Pilih kartumu!':s.ph==='pen0'?'Seri! Adu penalti: kartu diambil acak, TEKNIK lebih tinggi menang.':s.w<0?'Angkanya sama, tidak ada gol.':'Gol untuk '+p[s.w].n+'!';
+ $('tip').textContent=s.ph==='call'?my?TT('Your turn: call one power!','Giliranmu: sebut satu kekuatan!'):p[O].n+TT(' is choosing a power…',' sedang memilih kekuatan…'):s.ph==='pick'?done?TT('Your card is down. Waiting for ','Kartumu sudah ditaruh. Menunggu ')+p[O].n+'…':(my?TT('You','Kamu'):p[O].n)+TT(' called ',' menyebut ')+POW[s.k]+TT('. Pick your card!','. Pilih kartumu!'):s.ph==='pen0'?TT('A draw! Penalties: random cards, the higher SKILL wins.','Seri! Adu penalti: kartu diambil acak, TEKNIK lebih tinggi menang.'):s.w<0?TT('Same number, no goal.','Angkanya sama, tidak ada gol.'):TT('Goal for ','Gol untuk ')+p[s.w].n+'!';
  $('pw').innerHTML=POW.map((n,i)=>`<button data-k="${i}" aria-pressed="${s.k===i}" ${s.ph==='call'&&my?'':'disabled'}>${n}</button>`).join('');
  $('hd').innerHTML=p[I].hand.filter(c=>c!==s.pick[I]).map(c=>face(c,s.k,'button',`data-c="${c}" ${s.ph==='pick'&&!done?'':'disabled'}`)).join('')}
 $('pw').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)R.act({k:+b.dataset.k})};
 $('hd').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!S.pick[me]){R.act({c:b.dataset.c});$('hd').querySelectorAll('button').forEach(x=>x.disabled=true)}};
-SNSOnline.init({id:'adukartu',title:'Adu Kartu NSL',min:2,max:2,late:true,chip:'left:auto;right:8px;transform:none',pick:{label:'Pilih klubmu',opts:CL.map(c=>[c[0],c[1]])},
- start(r,i){R=r;S=null;shown='';me=0;clearTimeout(tm);$('home').hidden=true;$('play').hidden=false;$('tip').textContent='Mengocok kartu…';H=null;
-  if(i.host){H={p:i.players.map(p=>{const c=Math.max(0,CL.findIndex(x=>x[0]===p.pk));return{id:p.id,n:p.n,g:0,used:[],hand:mix([0,1,2,3,4,5,6,7,8,9]).slice(0,6).map(k=>c+':'+k)}}),turn:Math.random()<.5?0:1,ph:'call',k:-1,pick:[null,null],w:-1,round:0};
+SNSOnline.init({id:'cards',
+ start(r,i){R=r;S=null;shown='';me=0;who=i.players.map(p=>p.id);pics=SNSOnline.faces(i.players,(k,u)=>{pics[k]=u;if(S)draw()});clearTimeout(tm);$('home').hidden=true;$('play').hidden=false;$('tip').textContent=TT('Shuffling the cards…','Mengocok kartu…');H=null;
+  if(i.host){H={p:i.players.map(p=>{const c=Math.max(0,CL.findIndex(x=>x[0]===p.pk.cl));return{id:p.id,n:p.n,g:0,used:[],hand:mix([0,1,2,3,4,5,6,7,8,9]).slice(0,6).map(k=>c+':'+k)}}),turn:Math.random()<.5?0:1,ph:'call',k:-1,pick:[null,null],w:-1,round:0};
    push()}},
  state(s){S=s;me=Math.max(0,s.p.findIndex(p=>p.id===R.me));draw()},
  act(id,o){const i=H?H.p.findIndex(p=>p.id===id):-1;if(i<0||!o)return;if(H.ph==='call'&&i===H.turn&&[0,1,2,3].includes(o.k)){H.k=o.k;H.ph='pick';push()}else if(H.ph==='pick'&&!H.pick[i]&&H.p[i].hand.includes(o.c)){H.pick[i]=o.c;push();if(H.pick[1-i])tm=setTimeout(reveal,700)}},
  players:absent,stop(){clearTimeout(tm);R=S=H=null;$('home').hidden=false;$('play').hidden=true}});
-$('btn').append(SNSOnline.button());if(/^#?online/.test(location.hash))SNSOnline.open()}
+$('intro').textContent=TT('A two-player online card duel. Choose a club, call one power, then turn the cards. The bigger number scores a goal!','Main online berdua. Pilih klub, sebut satu kekuatan, lalu buka kartu. Angka yang lebih besar mencetak gol!');document.documentElement.lang=TT('en','id');$('btn').append(SNSOnline.button());if(/^#?online/.test(location.hash))SNSOnline.open()}
 </script>
 <a id="fa-home" href="./" title="Kembali ke Arcade" aria-label="Kembali ke Arcade" style="position:fixed;z-index:50;left:10px;top:10px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#140e30a0;color:#fff"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11.200 12 4l9 7.200M6 10v9.200h4.400v-5.400h3.200v5.400H18V10" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/></svg></a>
 <script>if(self===top&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>

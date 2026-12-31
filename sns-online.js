@@ -1,37 +1,66 @@
-/* Main online untuk semua game di SNSKAZOKU Arcade: room dengan kode, obrolan, tombol Siap dan podium ada di online.html.
-   Tiap game memanggil SNSOnline.init({id,title,min,max,settings,pick,start,state,act,fast,players,stop}). */
+/* SNSKAZOKU Arcade online: the link between a game and the party room (online.html).
+   In the room, the game runs in a frame and SNSOnline.init() hands its functions to the room. Opened by itself, the button leads to the room.
+   A game gives: {id,start(R,info),state,act,fast,players,stop,paint}. */
 (function(){
- var C,fr=null,chip,sure=0;
- function el(t,css,txt){var e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e}
- var S=window.SNSOnline={R:null,
-  init:function(c){C=window.SNSOnlineCfg=c;
-   c._show=function(on){if(!fr)return;fr.style.display=on?'block':'none';if(on){S.note('');chipOff();try{fr.contentWindow.focus()}catch(e){}}else{chipOn();fr.blur();window.focus()}};
-   c._hide=function(){if(fr){fr.remove();fr=null;S.R=null}chipOff();window.focus()};
-   var st=c.start;c.start=function(R,i){S.R=R;st(R,i)};return S},
-  open:function(){if(fr)return;fr=el('iframe','position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#fff');fr.title='Main online';fr.src='online.html';document.body.appendChild(fr)},
-  button:function(css,cls){var b=el('button',css||'','Main online');b.type='button';b.id='sns-online-btn';if(cls)b.className=cls;b.addEventListener('click',function(e){e.stopPropagation();S.open()});return b},
-  note:function(t){if(!S._n){if(!t)return;S._n=el('div','position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483500;background:#14284B;color:#fff;font:700 18px/1.3 system-ui,sans-serif;padding:10px 18px;border-radius:18px;pointer-events:none;text-align:center;max-width:86vw');S._n.setAttribute('role','status');document.body.appendChild(S._n)}S._n.textContent=t;S._n.style.display=t?'block':'none'},
-  /* angka acak dan hitungan yang sama persis di dua HP */
+ var C=null,hub=null,note=null,doc=document;
+ try{if(window.parent!==window&&window.parent.SNSHub)hub=window.parent.SNSHub}catch(e){}
+ var phone=/^(id|ms|in)\b/i.test(navigator.language||'')?'id':'en';try{var sv=JSON.parse(localStorage.getItem('sns-lang'));if(sv==='id'||sv==='en')phone=sv}catch(e){}
+ function el(t,css,txt){var e=doc.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e}
+ var S=window.SNSOnline={R:null,hub:hub,lang:phone,
+  t:function(en,id){return(hub?hub.lang():S.lang)==='id'?id:en},
+  /* the players' characters, drawn by the room page */
+  avatar:function(){try{return hub&&window.parent.SNSAvatar}catch(e){return null}},
+  /* round face pictures for a list of players: an SVG at once, then a light PNG */
+  faces:function(l,cb,mood){var A=S.avatar();if(!A)return l.map(function(){return''});mood=mood||'biasa';var r=l.map(function(p){return A.url(p.c,mood,A.FACE,'#9ED8F0')});l.forEach(function(p,k){A.png(p.c,mood,A.FACE,144,144,'#9ED8F0').then(function(u){r[k]=u;if(cb)cb(k,u)},function(){})});return r},
+  init:function(c){C=c;var st=c.start,sp=c.stop;c.start=function(R,i){S.R=R;S.lang=i.lang||S.lang;st(R,i)};c.stop=function(){S.note('');try{if(sp)sp()}finally{S.R=null}};
+   if(hub){doc.documentElement.classList.add('in-room');doc.head.appendChild(el('style','','#fa-home,#sns-online-btn{display:none!important}'));hub.attach(window,c)}return S},
+  open:function(){location.href='online.html#'+(C?C.id:'')},
+  button:function(css,cls,txt){var b=el('button',css||'',txt||S.t('Play online','Main online'));b.type='button';b.id='sns-online-btn';if(cls)b.className=cls;b.addEventListener('click',function(e){e.stopPropagation();S.open()});return b},
+  note:function(t){if(!note){if(!t)return;note=el('div','position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483500;background:#14284B;color:#fff;font:700 18px/1.3 "Baloo 2",system-ui,sans-serif;padding:10px 18px;border-radius:18px;pointer-events:none;text-align:center;width:max-content;max-width:86vw');note.setAttribute('role','status');doc.body.appendChild(note)}if(note.textContent!==t)note.textContent=t;note.style.display=t?'block':'none'},
+  /* random numbers and maths that come out exactly the same on every phone */
   same:function(seed){var a=seed|0,M=Math,o={},k=['sin','cos','tan','atan2','hypot','exp','pow','log'],f=Math.fround;k.forEach(function(n){o[n]=M[n]});o.random=M.random;
    var r=function(){a=a+0x6D2B79F5|0;var t=M.imul(a^a>>>15,1|a);t=t+M.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};var w={};k.forEach(function(n){var g=o[n];w[n]=function(x,y){return f(arguments.length>2?g.apply(M,arguments):arguments.length>1?g(x,y):g(x))}});
    return function(fn){k.forEach(function(n){M[n]=w[n]});M.random=r;try{return fn()}finally{k.forEach(function(n){M[n]=o[n]});M.random=o.random}}},
-  /* dua HP menjalankan permainan yang sama langkah demi langkah; yang dikirim hanya tombol */
-  lock:function(o){var f=0,D=o.delay,me=o.me,inp=[[],[]],mine=D,got=D-1,ack=D-1,acc=0,tk=0,st=0,hist={},pendFix=[],dead=0,ls=0;for(var i=0;i<D;i++)inp[0][i]=inp[1][i]=0;
-   function send(){var a=Math.max(ack+1,mine-90),b=[];for(var i=a;i<mine;i++)b.push(inp[me][i]);o.send({k:1,a:a,b:b,g:got});ls=performance.now()}
-   return{frame:function(){return f},
-    recv:function(d){if(d.k){ack=Math.max(ack,d.g|0);var q=inp[1-me];for(var i=0;i<d.b.length;i++){var n=d.a+i;if(n>got&&q[n]===undefined)q[n]=d.b[i]|0}while(q[got+1]!==undefined)got++}
-     else if(d.z&&me===1){var h=hist[d.f];if(h)o.fix(d.z,h);hist={}}},
-    tick:function(dt){if(dead)return;acc=Math.min(acc+dt+(got-f>D+4?.004:0),.12);var n=0;while(acc>=1/60-1e-6&&n<8){if(mine===f+D)inp[me][mine++]=o.sample();
-      if(inp[1-me][f]===undefined){acc=Math.min(acc,1/60);st+=dt;if(st>1.2)S.note('Menunggu teman…');break}
-      if(st>1.2)S.note('');st=0;o.step(inp[0][f],inp[1][f]);inp[0][f-200]=inp[1][f-200]=undefined;f++;n++;acc-=1/60;
-      if(f%120===0){var z=o.snap();if(me===0)o.send({z:z,f:f});else hist[f]=z}
-      if(++tk%3===0)send()}
-     if(performance.now()-ls>120)send()},stop:function(){dead=1;S.note('')}}},
-  /* menyamakan posisi kalau dua HP sedikit berbeda */
+  delay:function(ow){return Math.max(4,Math.min(24,Math.ceil((ow||120)*.06)+4))},
+  /* Every phone plays the same match step by step; only the buttons travel.
+     o: {n, me, ids, names, ow, host, sample(), step(inputs), snap(), fix(z,h), send(msg), out(i)} */
+  lock:function(o){
+   var n=o.n,me=o.me,D=S.delay(o.ow),f=0,mine=D,inp=[],got=[],off=[],seen=[],pf=[],pt=[],pv=[],pg=[],low=[],calm=0,acc=0,st=0,dead=0,ls=0,lf=0,hist={},t0=performance.now(),every=n>2?4:3,limit=o.limit||(n>2?9000:16000),i,j;
+   for(i=0;i<n;i++){inp[i]=[];for(j=0;j<D;j++)inp[i][j]=0;got[i]=D-1;off[i]=-1;seen[i]=t0;pf[i]=0;pt[i]=t0;pv[i]=0;pg[i]=[];for(j=0;j<n;j++)pg[i][j]=D-1;low[i]=99}
+   got[me]=1e9;
+   var live=function(i){return i!==me&&off[i]<0},have=function(i){return i===me?mine-1:got[i]};
+   function adv(i,t){return f-(pf[i]+Math.min(8,(t-pt[i])*.06))}
+   function send(){var t=performance.now(),a=mine,v=[],g=[],i;for(i=0;i<n;i++){g.push(have(i));v.push(i===me?0:Math.round(adv(i,t)*10)/10);if(live(i))a=Math.min(a,pg[i][me]+1)}
+    var m={k:1,a:a,b:inp[me].slice(a,Math.min(mine,a+90)),g:g,f:f,v:v,d:off},q=[];
+    /* pass on what a silent player sent, so nobody waits for a message only some phones received */
+    for(i=0;i<n;i++)if(i!==me&&(t-seen[i]>900||off[i]>=0)){var lo=got[i];for(j=0;j<n;j++)if(live(j)&&j!==i)lo=Math.min(lo,pg[j][i]);if(lo<got[i])q.push([i,lo+1,inp[i].slice(lo+1,Math.min(got[i]+1,lo+61))])}
+    if(q.length)m.r=q;o.send(m);ls=t;lf=f}
+   function take(i,a,b){var q=inp[i],x;if(i===me||!q||!b)return;for(x=0;x<b.length&&x<200;x++)if(a+x>got[i]&&q[a+x]===undefined)q[a+x]=b[x]|0;while(q[got[i]+1]!==undefined)got[i]++}
+   function quit(i,at){if(off[i]>=0)return;off[i]=at;if(o.out)o.out(i)}
+   return{frame:function(){return f},delay:function(){return D},gone:function(i){return off[i]>=0&&f>=off[i]},
+    recv:function(id,d){var i=o.ids.indexOf(id),t=performance.now(),x;if(dead||i<0||i===me)return;
+     if(d.k){seen[i]=t;take(i,d.a|0,d.b);for(x=0;x<n;x++)if(d.g&&d.g[x]>pg[i][x])pg[i][x]=d.g[x];if(d.f>pf[i]||d.f===pf[i]&&t-pt[i]>400){pf[i]=d.f;pt[i]=t;pv[i]=+(d.v&&d.v[me])||0}
+      if(d.g)low[i]=Math.min(low[i],d.g[me]-d.f);(d.r||[]).forEach(function(r){take(r[0]|0,r[1]|0,r[2])});
+      if(d.d&&o.ids[0]===id)for(x=0;x<n;x++)if(d.d[x]>=0)quit(x,d.d[x])}
+     else if(d.z&&o.ids[0]===id&&me){var h=hist[d.n];if(h)o.fix(d.z,h);hist={}}},
+    /* the room says this player really left */
+    left:function(i){if(i!==me&&off[i]<0)seen[i]=Math.min(seen[i],performance.now()-limit-1)},
+    tick:function(dt){if(dead)return;var t=performance.now(),hi=-99,i,x,rate=1,steps=0,wait=-1;
+     for(i=0;i<n;i++)if(live(i)&&t-seen[i]<1500)hi=Math.max(hi,(adv(i,t)-pv[i])/2);
+     if(hi>-99){if(hi>1.5)rate=1-Math.min(.12,(hi-1)*.012);else if(hi<-1.5)rate=1+Math.min(.12,(-hi-1)*.012)}
+     acc=Math.min(acc+dt*rate,.12);
+     while(acc>=1/60-1e-6&&steps<8){var s=mine<=f+D?o.sample():0;while(mine<=f+D)inp[me][mine++]=s;
+      var a=[];wait=-1;for(i=0;i<n;i++){x=off[i]>=0&&f>=off[i]?0:inp[i][f];if(x===undefined)wait=i;a.push(x)}
+      if(wait>=0){acc=Math.min(acc,1/60);break}
+      o.step(a);f++;steps++;acc-=1/60;
+      if(dead)return;if(f%120===0&&o.snap){var z=o.snap();if(!me)o.send({z:z,n:f});else hist[f]=z}
+      if(f%60===0){for(i=0,x=99;i<n;i++)if(live(i)){x=Math.min(x,low[i]);low[i]=99}if(calm<0)calm++;else if(x<1){D=Math.min(30,D+Math.min(4,2-x));calm=-1}else if(x>=4&&x<99){if(++calm>3){D=Math.max(3,D-1);calm=2}}else calm=0}}
+     if(wait>=0){st+=dt;if(st>1)S.note(off[me]>=0?S.t('You were away too long, so the match went on without you.','Kamu terlalu lama pergi, jadi pertandingan berlanjut tanpa kamu.'):S.t('Waiting for ','Menunggu ')+(o.names[wait]||'')+'…')}else if(steps){if(st>1)S.note('');st=0}
+     /* the leader lets the match continue without a player who has been gone for long; the others must have told us what they still received from them */
+     if(!me)for(i=1;i<n;i++)if(off[i]<0&&t-seen[i]>limit){var top=got[i],ok=1;for(x=1;x<n;x++)if(x!==i&&live(x)){if(t-seen[x]>1200)ok=t-seen[x]>limit?ok:0;top=Math.max(top,pg[x][i])}if(ok&&got[i]>=top)quit(i,top+1)}
+     if(f-lf>=every||t-ls>(wait>=0?110:90))send()},
+    stop:function(){dead=1;S.note('')}}},
+  /* pull phones back together if they ever differ a little */
   sync:function(list){return{snap:function(){var r=[];list().forEach(function(a){a[1].forEach(function(k){var v=a[0][k];r.push(typeof v==='number'?Math.round(v*1000)/1000:v)})});return r},
-   fix:function(z,h){var i=0;list().forEach(function(a){a[1].forEach(function(k){var v=z[i],w=h[i++];if(typeof v==='number'&&typeof w==='number'){if(Math.abs(v-w)>.01)a[0][k]+=v-w}else if(v!==w)a[0][k]=v})})}}},
-  delay:function(rtt){return Math.max(5,Math.min(26,Math.ceil((rtt||160)/2*60/1000)+4))}};
- function chipOn(){if(!chip){chip=el('button','position:fixed;z-index:2147483400;left:50%;transform:translateX(-50%);top:max(4px,env(safe-area-inset-top));min-height:32px;border:0;border-radius:16px;background:#14284bcc;color:#fff;font:700 13px/1 system-ui,sans-serif;padding:0 14px;cursor:pointer');chip.type='button';chip.onclick=function(e){e.stopPropagation();if(!sure){sure=1;chip.textContent='Tekan lagi untuk keluar';setTimeout(function(){sure=0;if(S.R)lab()},2500);return}sure=0;S.R&&S.R.leave()};document.body.appendChild(chip)}sure=0;chip.style.display='block';if(C.chip)chip.style.cssText+=';'+C.chip;setTimeout(lab)}
- function lab(){if(chip)chip.textContent='Room '+((S.R&&S.R.code())||'')+' · Keluar'}
- function chipOff(){if(chip)chip.style.display='none'}
+   fix:function(z,h){var i=0;list().forEach(function(a){a[1].forEach(function(k){var v=z[i],w=h[i++];if(typeof v==='number'&&typeof w==='number'){if(Math.abs(v-w)>.01)a[0][k]+=v-w}else if(v!==w)a[0][k]=v})})}}}};
 })();

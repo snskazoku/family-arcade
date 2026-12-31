@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>SNSKAZOKU Quiz</title>
-<meta name="claude:search" content="Kuis keluarga SNSKAZOKU Quiz. Pemain membuat karakter, membuat room dengan kode 4 angka atau main sendiri melawan komputer, menjawab soal pilihan ganda dengan waktu, lalu melihat podium juara 1, 2, dan 3. Tingkat, bahasa, dan kategori soal bisa diatur. Nama lain: trivia, cerdas cermat, quiz game, avatar maker.">
+<meta name="claude:search" content="SNSKAZOKU Quiz, the family quiz. Make your character, play alone against the computer or online with friends, answer against the clock, then see who stands on the podium. Level, language and topics can be chosen, and players can write their own questions. Kuis keluarga: main sendiri atau bersama lewat internet.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#14284B">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
+@font-face{font-family:"Baloo 2";font-weight:500;font-display:swap;src:url(online/baloo2-500.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:700;font-display:swap;src:url(online/baloo2-700.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(online/baloo2-800.woff2) format("woff2")}
 :root{--navy:#14284B;--sun:#FDBE2D;--sky:#9ED8F0;--sea:#2F6DB5;--rose:#C8325A}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -58,7 +60,6 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .poster .logo{position:absolute;left:14px;top:12px;width:64px;height:64px}.poster h1{position:absolute;left:88px;top:22px;font-size:27px;width:auto}
 .poster .me{position:absolute;left:0;bottom:2%;width:100%;height:74%}
 .menu{padding:16px 16px 14px;width:100%;max-width:520px;margin:auto}
-#jf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}#jf input{min-height:54px;text-align:center}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two button{border:0;border-radius:16px;background:#FFE9AE;font-weight:700;min-height:48px}
 .msg{background:#FFE9AE;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:700}
 .top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:8px 14px}.top h2{margin:0;font-size:20px}
@@ -67,8 +68,6 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 h3{font-size:18px;margin:14px 0 6px}.hint{font-size:15px;margin:8px 0}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{border:0;border-radius:16px;background:#E4F3FA;padding:0 16px;font-weight:700}.seg [aria-pressed=true]{background:var(--sea);color:#fff}
 .seg~.go{margin-top:22px}.big{font-size:22px;font-weight:800;padding:40px 0}
-.mid .code{font-size:84px;font-weight:800;line-height:1;letter-spacing:.06em;margin:0 0 10px}
-.crowd{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:16px 0}.crowd li{background:#E4F3FA;border-radius:18px;padding:6px;font-weight:700;font-size:15px;line-height:1.2}.crowd .ava{display:block;width:100%;height:92px}.crowd button{border:0;background:none;text-decoration:underline;font-size:14px}
 .qtop{display:flex;gap:14px;align-items:center;padding:8px 16px;background:var(--navy);color:#fff;font-weight:700}.qtop b{margin-left:auto;font-size:30px;line-height:1.3}
 .bar{height:12px;background:#dbe6ee}.bar i{display:block;height:100%;background:var(--sun)}
 .ask{font-size:clamp(24px,5vw,34px);line-height:1.2;font-weight:800;text-align:center;margin:24px 0;text-wrap:balance}.ask.sm{font-size:20px;margin:6px 0 10px}
@@ -90,25 +89,19 @@ h3{font-size:18px;margin:14px 0 6px}.hint{font-size:15px;margin:8px 0}
 main{grid-template:100%/1fr 1.1fr}
 #app.home{grid-template:100%/1fr 1.1fr}#app.home .menu{overflow-y:auto;max-height:100%}
 .ans{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap.q{max-width:900px}
-.lob{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;max-width:1000px}
 .rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);height:100%}.rv .res{flex-direction:column;gap:4px;text-align:center;padding:16px}.rv .res .ava{width:100%;height:min(46vh,340px)}.rv .wrap{margin:auto 0;width:100%;max-width:none;padding:16px clamp(16px,4vw,48px)}
 .pd{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(190px,1fr);height:100%}.pod{display:flex;flex-direction:column;height:100%}.steps{flex:1;min-height:0;width:100%;max-width:760px}.pl{height:clamp(110px,40vh,360px)}.st{max-width:230px}.pd .wrap{margin:auto 0;width:100%}
 }
 @media(orientation:landscape) and (max-height:520px){
 #app{padding-left:env(safe-area-inset-left,0);padding-right:env(safe-area-inset-right,0)}
-.go{min-height:46px}.menu{padding:10px 16px}#app.home label{margin-bottom:8px}#app.home .link{margin-top:2px}#app input{min-height:46px}#jf input{min-height:46px}.poster h1{font-size:22px;top:18px;left:72px}.poster .logo{width:50px;height:50px}.poster .me{height:80%}
+.go{min-height:46px}.menu{padding:10px 16px}#app.home label{margin-bottom:8px}#app.home .link{margin-top:2px}#app input{min-height:46px}.poster h1{font-size:22px;top:18px;left:72px}.poster .logo{width:50px;height:50px}.poster .me{height:80%}
 #hero{height:80%}h1{font-size:17px}header svg{width:44px;height:44px}#name{width:104px;padding:0 10px}#tabs button{min-height:44px}.side{bottom:8px;gap:5px}.side button{min-height:40px;padding:0 11px;font-size:15px}#done{margin:6px 14px}
 .qtop{padding:2px 16px}.qtop b{font-size:24px}.bar{height:8px}.ask{font-size:24px;margin:12px 0}.wrap.q{padding-top:4px;padding-bottom:10px}.ans button,.right{min-height:62px;font-size:18px}#cnt{margin:8px 0 0;font-size:15px}
-.mid .code{font-size:64px}.res h2{font-size:26px}.rv .ask.sm{font-size:18px}
 .pod{padding-top:8px}.pod h2{font-size:22px}.steps{padding-top:4px}.pl{height:44vh}.blk{font-size:14px;line-height:1.1;padding:3px}.blk b{font-size:26px}.blk small{font-size:13px}.s1 .blk{height:112px}.s2 .blk{height:88px}.s3 .blk{height:70px}
 }
-@media(orientation:landscape) and (max-height:520px){.lob{padding-top:6px}.lob .crowd{margin:6px 0}.lob .code{margin:0}.lob .hint{margin:4px 0;font-size:14px;line-height:1.25}.lob .link{margin-top:0}.top{padding:4px 14px}}
-.go:disabled{opacity:.55}.go.ok{background:#2E7D4F}
-.lob .crowd{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.lob .crowd li{border:3px solid transparent;padding:4px}.lob .crowd li.rd{border-color:#2E7D4F;background:#E3F3E8}.lob .crowd .ava{height:64px}.crowd span,.crowd small{display:block;overflow-wrap:anywhere}.crowd small{font-size:13px;font-weight:500}.lob .crowd button{min-height:36px;padding:0}
-.chat{text-align:left}.chat h3{margin:6px 0}.chat ul{list-style:none;margin:0;padding:8px 12px;height:170px;overflow-y:auto;background:#E4F3FA;border-radius:18px}.chat li{padding:3px 0;overflow-wrap:anywhere;line-height:1.3}.chat li.you b{color:var(--rose)}.chat .nil{opacity:.75}
-.qk{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.qk button{flex:none;border:0;border-radius:22px;background:#FFE9AE;padding:0 14px;font-weight:700;font-size:15px}
-#cf{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}#cf .go{min-height:50px}
-@media(orientation:landscape) and (max-height:520px){.chat ul{height:96px}}
+
+.room .wrap{padding-bottom:66px}
+.menu .two{margin-top:8px}
 .arc{color:inherit;text-align:center;padding:10px;width:max-content}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -128,7 +121,8 @@ main{grid-template:100%/1fr 1.1fr}
 <svg id="hero" viewBox="0 0 300 430" role="img" aria-label="Karakter pilihanmu"></svg>
 <div class="side l"><button id="rand">Acak</button><button id="undo">Urungkan</button></div>
 <div class="side r" id="mood"></div></section>
-<section id="panel"><div id="tabs" role="tablist"></div><div id="body"></div><button class="go" id="done">Selesai</button></section></main>
+<section id="panel"><div id="tabs" role="tablist"></div><div id="body"></div><button class="go" id="done">Done</button></section></main>
+<script src="sns-online.js"></script>
 <script src="snskazoku-quiz/soal.js"></script>
 <script>{
 const $=i=>document.getElementById(i);
@@ -222,35 +216,33 @@ $('mood').onclick=e=>{const m=e.target.dataset.m;if(!m)return;mood=m;hero();cons
 $('rand').onclick=()=>set({h:pick(Object.keys(hair)),hc:pick(HC),b:pick(Object.keys(shirt)),bc:pick(CC),c:pick(Object.keys(pants)),cc:pick(CC)});
 $('undo').onclick=()=>{if(past.length){s={...past.pop(),n:s.n};hero();panel()}};
 $('name').value=s.n;$('name').oninput=e=>{s.n=e.target.value;store()};
-// ===== KUIS =====
+// ===== QUIZ =====
 const KEY=k=>'snsquiz-'+k,LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(KEY(k)))??d}catch(e){return d}},SV=(k,v)=>{try{localStorage.setItem(KEY(k),JSON.stringify(v))}catch(e){}};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),app=$('app'),shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const CATS={u:'Umum',s:'Sains',m:'Matematika',i:'Islam',b:'Sepak bola',x:'Soal sendiri'},LANG=['Indonesia','Melayu','Inggris'];
-const LV={1:'Kelas 1–3',2:'Kelas 4–6',3:'SMP ke atas'};
-let cf={lang:0,lv:2,cats:['u','s','m','i','b'],n:10,sec:20,bots:2,...LS('set',{})},mine=LS('soal',[]);
+const tx=SNSOnline.t; // text in English or Indonesian, following the phone or the choice in the online room
+const CATS={u:tx('General','Umum'),s:tx('Science','Sains'),m:tx('Maths','Matematika'),i:'Islam',b:tx('Football','Sepak bola'),x:tx('My own questions','Soal sendiri')},LANG=['Indonesia','Melayu','English'];
+const LV={1:tx('Grades 1–3','Kelas 1–3'),2:tx('Grades 4–6','Kelas 4–6'),3:tx('Secondary and up','SMP ke atas')};
+let cf={lang:tx(2,0),lv:2,cats:['u','s','m','i','b'],n:10,sec:20,bots:2,...LS('set',{})},mine=LS('soal',[]);
 const ava=(c,m='biasa',vb='72 26 156 160')=>`<svg class="ava" viewBox="${vb}" aria-hidden="true">${draw(ok(c)?c:def,m)}</svg>`;
 const SHP=['<circle cx="12" cy="12" r="5"/><path d="M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6.500 6.500M17.500 17.500L20 20M4 20L6.500 17.500M17.500 6.500L20 4" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>','<path d="M12 2L23 12H20V22H4V12H1Z"/>','<path d="M12 1L15.300 8.300L23 9L17.200 14.300L19 22L12 18L5 22L6.800 14.300L1 9L8.700 8.300Z"/>','<path d="M12 0L15 9L24 12L15 15L12 24L9 15L0 12L9 9Z"/>'].map(x=>`<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">${x}</svg>`);
 const bg='<svg class="bg" viewBox="-300 -300 600 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(0 40) scale(.76)"><path d="M-230 0A230 230 0 0 1 230 0Z" fill="#FDBE2D"/><path d="M-180 0A180 180 0 0 1 180 0Z" fill="#FFD467"/><use href="#rays"/></g><path d="M-460 24Q-300 -14 -150 20T160 16T460 22V130H-460Z" fill="#2F6DB5"/><path d="M-460 62Q-300 34 -120 62T200 58T460 66V130H-460Z" fill="#234E9C"/></svg>';
 let clk=0;
 function show(h,cls=''){clearInterval(clk);$('char').hidden=true;app.hidden=false;app.className=cls;app.innerHTML=h;app.scrollTop=0}
-const top_=(t,back='home')=>`<div class="top"><button data-a="${back}" class="back">Kembali</button><h2>${t}</h2></div>`;
+const top_=(t,back='home')=>`<div class="top"><button data-a="${back}" class="back">${tx('Back','Kembali')}</button><h2>${t}</h2></div>`;
 function home(msg=''){
  show(`<div class="poster">${bg}<svg class="logo" role="img" aria-label="Logo SNS Kazoku"><use href="#seal"/></svg><h1>SNSKAZOKU Quiz</h1><svg class="me" viewBox="0 0 300 430" role="img" aria-label="Karaktermu">${draw(s,'benar')}</svg></div>
- <div class="menu">${msg?`<p class="msg" role="alert">${esc(msg)}</p>`:''}<label>Nama kamu<input id="nm" maxlength="12" autocomplete="off" value="${esc(s.n)}" placeholder="Tulis nama panggilan"></label>
- <button class="go" data-a="host">Buat room</button>
- <form id="jf"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Kode room" aria-label="Kode room 4 angka"><button class="go rose">Gabung</button></form>
- <div class="two"><button data-a="solo">Main sendiri</button><button data-a="char">Ubah karakter</button></div><button class="link" data-a="own">Buat soal sendiri (${mine.length})</button><a class="link arc" href="./">Kembali ke Arcade</a></div>`,'home');
+ <div class="menu">${msg?`<p class="msg" role="alert">${esc(msg)}</p>`:''}<label>${tx('Your name','Nama kamu')}<input id="nm" maxlength="12" autocomplete="off" value="${esc(s.n)}" placeholder="${tx('Nickname','Tulis nama panggilan')}"></label>
+ <button class="go rose" data-a="online">${tx('Play online with friends','Main online bersama')}</button>
+ <div class="two"><button data-a="solo">${tx('Play alone','Main sendiri')}</button><button data-a="char">${tx('Edit character','Ubah karakter')}</button></div><button class="link" data-a="own">${tx('Write my own questions','Buat soal sendiri')} (${mine.length})</button><a class="link arc" href="./">${tx('Back to the arcade','Kembali ke Arcade')}</a></div>`,'home');
  $('nm').oninput=e=>{s.n=e.target.value;$('name').value=s.n;store()};
- $('jf').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim();if(!/^\d{4}$/.test(c))return home('Kode room terdiri dari 4 angka.');if(named())join(c)};
 }
-const named=()=>{if(s.n.trim())return 1;home('Tulis nama kamu dulu, ya.');$('nm').focus();return 0};
+const named=()=>{if(s.n.trim())return 1;home(tx('Type your name first.','Tulis nama kamu dulu, ya.'));$('nm').focus();return 0};
 // ---------- setelan
-let solo=0;
 const seg=(k,o)=>`<div class="seg">${Object.entries(o).map(([v,l])=>`<button data-s="${k}" data-v="${v}" aria-pressed="${k=='cats'?cf.cats.includes(v):cf[k]==v}">${l}</button>`).join('')}</div>`;
 function setup(){
- const c={...CATS};if(!mine.length)delete c.x;const y=app.scrollTop;
- show(top_(solo?'Main sendiri':'Setelan room',G?'lobby':'home')+`<div class="wrap"><h3>Tingkat soal</h3>${seg('lv',LV)}<h3>Bahasa soal</h3>${seg('lang',LANG)}<h3>Kategori</h3>${seg('cats',c)}<p class="hint">Boleh pilih lebih dari satu.${cf.cats.includes('x')&&mine.length?' Soal sendiri tampil dalam bahasa aslinya.':''}</p><h3>Jumlah soal</h3>${seg('n',{5:5,10:10,15:15,20:20})}<h3>Waktu per soal</h3>${seg('sec',{10:'10 detik',20:'20 detik',30:'30 detik'})}${solo?'<h3>Lawan komputer</h3>'+seg('bots',{0:'Tanpa',1:1,2:2,3:3}):''}
- <button class="go" data-a="${solo?'startsolo':G?'lobby':'open'}">${solo?'Mulai kuis':G?'Simpan setelan':'Buat kode room'}</button></div>`,'plain');app.scrollTop=y;
+ const c={...CATS};if(!mine.length)delete c.x;const y=app.scrollTop,d=tx('sec','detik');
+ show(top_(tx('Play alone','Main sendiri'))+`<div class="wrap"><h3>${tx('Level','Tingkat soal')}</h3>${seg('lv',LV)}<h3>${tx('Question language','Bahasa soal')}</h3>${seg('lang',LANG)}<h3>${tx('Topics','Kategori')}</h3>${seg('cats',c)}<p class="hint">${tx('You can choose more than one.','Boleh pilih lebih dari satu.')}</p><h3>${tx('Questions','Jumlah soal')}</h3>${seg('n',{5:5,10:10,15:15,20:20})}<h3>${tx('Time per question','Waktu per soal')}</h3>${seg('sec',{10:'10 '+d,20:'20 '+d,30:'30 '+d})}<h3>${tx('Computer players','Lawan komputer')}</h3>${seg('bots',{0:tx('None','Tanpa'),1:1,2:2,3:3})}
+ <button class="go" data-a="startsolo">${tx('Start','Mulai kuis')}</button></div>`,'plain');app.scrollTop=y;
 }
 // ---------- soal
 const seen=LS('seen',{}),SC=(a)=>(seen[a.q[2]]|0)*3+[0,1,5][Math.abs(a.l-cf.lv)];
@@ -264,134 +256,62 @@ function build(){
  const by=cf.cats.filter(c=>c!='x'||mine.length).map(c=>c=='m'?null:shuf(c=='x'?mine.map(m=>({c:'x',q:[m.q,m.q,m.q],o:m.o.map(t=>[t,t,t])})):BANK.filter(b=>b.c==c)).sort((a,b)=>c=='x'?(seen[a.q[2]]|0)-(seen[b.q[2]]|0):SC(a)-SC(b)));
  const out=[],used=new Set;for(let i=0,miss=0;out.length<cf.n&&miss<by.length;i++){const p0=by[i%by.length];let q=p0?p0.shift():mathQ(+cf.lv);if(!p0){for(let z=0;z<60&&(used.has(q.q[0])||seen[q.q[0]]&&z<40);z++)q=mathQ(+cf.lv);used.add(q.q[0])}if(!q){miss++;continue}miss=0;seen[q.q[2]]=(seen[q.q[2]]|0)+1;const L0=+cf.lang,op=q.o,r=op[0][L0],o=shuf(op.map(v=>v[L0]));out.push({c:q.c,q:q.q[L0],o,k:o.indexOf(r)})}
  const ks=Object.keys(seen);if(ks.length>1500)for(const k of ks.slice(0,500))delete seen[k];SV('seen',seen);return shuf(out)}
-// ---------- mesin room (berjalan di HP pembuat room)
-let G=null,peer=null,V=null,me='',my={i:-1,k:-1};
-const myC=()=>{const{n,...c}=s;return c},newG=()=>({ph:'lobby',code:'',P:new Map,chat:[],qs:[],i:0,end:0});
-const cleanN=n=>String(n??'').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12)||'Tamu';
-const cleanC=c=>ok(c)?{h:c.h,hc:c.hc,b:c.b,bc:c.bc,c:c.c,cc:c.cc,sk:c.sk}:myC();
-const addP=(id,n,c,x={})=>G.P.set(id,{id,n:cleanN(n),c:cleanC(c),s:0,g:0,t:0,k:-1,on:1,r:0,...x});
+// ---------- the game: alone it runs here, online it runs on the table leader's phone and the others get its state
+let G=null,V=null,R=null,me='',my={i:-1,k:-1},t0=0;
+const myC=()=>{const{n,...c}=s;return c},cleanC=c=>ok(c)?{h:c.h,hc:c.hc,b:c.b,bc:c.bc,c:c.c,cc:c.cc,sk:c.sk}:{...def};
+const addP=(id,n,c,x={})=>G.P.set(id,{id,n,c:cleanC(c),s:0,g:0,t:0,k:-1,on:1,...x});
 const rank=()=>[...G.P.values()].sort((a,b)=>b.s-a.s||a.t-b.t);
-function view(){const q=G.qs[G.i];return{t:'s',ph:G.ph,chat:G.ph=='lobby'?G.chat.slice(-25):0,code:G.code,i:G.i,N:G.qs.length,left:Math.max(0,G.end-Date.now()),sec:+cf.sec,set:`${LV[cf.lv]} · bahasa ${LANG[cf.lang]} · ${cf.n} soal`,q:G.ph=='q'||G.ph=='r'?{c:q.c,q:q.q,o:q.o}:0,k:G.ph=='r'?q.k:-1,P:(G.ph=='end'?rank():[...G.P.values()]).map(p=>({id:p.id,n:p.n,c:p.c,s:G.ph=='end'?p.s:0,g:p.g,d:p.k>=0,ok:G.ph=='r'&&p.k==q.k,bot:p.bot|0,on:p.on,r:p.r|0}))}}
-function cast(){me='host';share();paint(view())}
-function ask(){clearTimeout(G.tm);G.ph='q';G.end=Date.now()+cf.sec*1000;for(const p of G.P.values()){p.k=-1;p.g=0;if(p.bot){const i=G.i;setTimeout(()=>{if(G&&G.ph=='q'&&G.i==i){const q=G.qs[i];answer(p.id,i,Math.random()<.62?q.k:Math.random()*4|0)}},(2+Math.random()*cf.sec*.55)*1000)}}G.tm=setTimeout(reveal,cf.sec*1000+400);cast()}
-function answer(id,i,k){const p=G&&G.P.get(id);if(!p||G.ph!='q'||i!==G.i||p.k>=0||!Number.isInteger(k)||k<0||k>3)return;p.k=k;const l=Math.max(0,G.end-Date.now())/(cf.sec*1000);p.t+=1-l;if(k==G.qs[i].k){p.g=Math.round(500+500*l);p.s+=p.g}
- if([...G.P.values()].every(p=>p.k>=0||!p.on)){clearTimeout(G.tm);G.tm=setTimeout(reveal,500)}cast()}
+function view(){const q=G.qs[G.i];return{ph:G.ph,i:G.i,N:G.qs.length,left:Math.max(0,G.end-Date.now()),sec:+cf.sec,q:G.ph=='end'?0:{c:q.c,q:q.q,o:q.o},k:G.ph=='r'?q.k:-1,P:(G.ph=='end'?rank():[...G.P.values()]).map(p=>({id:p.id,n:p.n,c:p.c,s:G.ph=='end'?p.s:0,g:p.g,d:p.k>=0,ok:G.ph=='r'&&p.k==q.k,bot:p.bot|0,on:p.on}))}}
+function cast(){R?R.setState(view()):paint(view())}
+function ask(){clearTimeout(G.tm);G.ph='q';G.end=Date.now()+cf.sec*1000;G.at=Date.now();for(const p of G.P.values()){p.k=-1;p.g=0;if(p.bot){const i=G.i;setTimeout(()=>{if(G&&G.ph=='q'&&G.i==i){const q=G.qs[i];answer(p.id,i,Math.random()<.62?q.k:Math.random()*4|0)}},(2+Math.random()*cf.sec*.55)*1000)}}G.tm=setTimeout(reveal,cf.sec*1000+(R?1500:300));cast()}
+/* ms = how long the player took on their own phone, so a slow connection costs nobody points */
+function answer(id,i,k,ms){const p=G&&G.P.get(id);if(!p||G.ph!='q'||i!==G.i||p.k>=0||!Number.isInteger(k)||k<0||k>3)return;p.k=k;const T1=cf.sec*1000,el=Date.now()-G.at,use=Math.min(T1,Math.max(0,el-2500,Math.min(el,ms>=0?+ms:el))),l=1-use/T1;p.t+=1-l;if(k==G.qs[i].k){p.g=Math.round(500+500*l);p.s+=p.g}
+ all();cast()}
+const all=()=>{if(G&&G.ph=='q'&&[...G.P.values()].every(p=>p.k>=0||!p.on)){clearTimeout(G.tm);G.tm=setTimeout(reveal,500)}};
 function reveal(){clearTimeout(G.tm);if(G.ph!='q')return;G.ph='r';G.tm=setTimeout(next,5000);cast()}
-function next(){clearTimeout(G.tm);if(G.ph!='r')return;if(++G.i<G.qs.length)ask();else{G.ph='end';cast()}}
-const need=()=>[...G.P.values()].filter(p=>p.far&&p.on&&!p.r).length,far=()=>[...G.P.values()].filter(p=>p.far&&p.on).length;
-const cleanM=m=>String(m??'').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,100);
-function talk(id,m,k){const p=G.P.get(id);m=cleanM(m);k=String(k).slice(0,20);if(!p||!m||G.ph!='lobby'||G.chat.some(c=>c.k==k))return;const now=Date.now();if(now-(p.ct||0)<600)return;p.ct=now;G.chat.push({k,id,n:p.n,m});if(G.chat.length>40)G.chat.shift();cast()}
-function start(){if(peer&&(need()||!far()))return;inSet=0;for(const p of G.P.values())p.r=0;G.qs=build();G.i=0;my={i:-1,k:-1};for(const p of G.P.values()){p.s=0;p.t=0;if(!p.on)G.P.delete(p.id)}try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}ask()}
-// ---------- sambungan lewat internet (server perantara MQTT, isi pesan dienkripsi dengan kode room)
-// [alamat, nama pengguna, sandi] - semuanya server umum; kalau satu mati, yang lain dipakai
-const BROK=window.QBROK||[['wss://public.cloud.shiftr.io','public','public'],['wss://demo.tbmq.io:443/mqtt','demo'],['wss://broker.emqx.io:8084/mqtt'],['wss://broker.hivemq.com:8884/mqtt'],['wss://mqtt.eclipseprojects.io:443/mqtt']];
-const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(36)).join('').slice(0,14);
-const lib=()=>new Promise((y,n)=>{if(window.mqtt)return y();const e=document.createElement('script');e.src='snskazoku-quiz/mqtt.min.js';e.onload=y;e.onerror=n;document.head.append(e)});
-const PREV='Room dengan kode belum bisa dipakai di halaman pratinjau ini. Coba dulu "Main sendiri" dengan lawan komputer.';
-const NOSRV='Server permainan tidak bisa dihubungi. Periksa internet, matikan VPN atau pemblokir iklan, lalu coba lagi.';
-const wait=(t,x='quit')=>show(top_(t,x)+'<div class="wrap mid"><p class="big">Menyambungkan…</p></div>','plain');
-async function net(code,host,on){
- const te=new TextEncoder,C=crypto.subtle,base=await C.importKey('raw',te.encode(code),'PBKDF2',false,['deriveBits']);
- const bits=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('snskazoku-quiz-v3'),iterations:200000},base,384));
- const key=await C.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
- const T0='snskazoku-quiz/'+Array.from(bits.slice(32),b=>b.toString(16).padStart(2,'0')).join(''),out=T0+(host?'/h':'/c'),inn=host?[T0+'/c',T0+'/h']:[T0+'/h'];
- const mine_=rnd(),ids=new Set;let q=Promise.resolve(),dead=0,up;const ready=new Promise(r=>up=r);
- const cl=BROK.map(([u,username,password])=>{const c=mqtt.connect(u,{...(username&&{username,password}),reconnectPeriod:3000,connectTimeout:9000,keepalive:20,clean:true,clientId:'sns'+rnd()});
-  c.on('connect',()=>c.subscribe(inn,e=>{if(!e)up(1)}));c.on('error',()=>{});
-  c.on('message',async(t,m)=>{try{const b=Uint8Array.from(atob(m.toString()),x=>x.charCodeAt(0));const o=JSON.parse(new TextDecoder().decode(await C.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))));
-   if(dead||!o||o.from==mine_||ids.has(o.mid))return;ids.add(o.mid);if(ids.size>600)ids.delete(ids.values().next().value);on(o,t.endsWith('/h'))}catch(e){}});return c});
- return{ready:Promise.race([ready,new Promise(r=>setTimeout(()=>r(0),12000))]),
-  send(o){o=JSON.stringify({...o,from:mine_,mid:rnd()});return q=q.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await C.encrypt({name:'AES-GCM',iv},key,te.encode(o)));const s64=btoa(String.fromCharCode(...iv,...x));cl.forEach(c=>c.connected&&c.publish(out,s64))}).catch(()=>{})},
-  destroy(){dead=1;clearInterval(this.iv);q.then(()=>setTimeout(()=>cl.forEach(c=>c.end(true)),400))}}
-}
-function leave(m=''){if(G){clearTimeout(G.tm);peer?.send({t:'bye'})}else if(peer&&V)peer.send({t:'out',id:me});peer?.destroy();G=peer=V=null;tok++;last=0;rdy=0;pend=[];inSet=0;my={i:-1,k:-1};home(m)}
-let rdy=0,pend=[],inSet=0;
-let tok=0,last=0,seq=0;
-async function openRoom(n=0){
- wait('Buat room');if(window.claude)return leave(PREV);const tk=++tok;
- try{await lib()}catch(e){return tk==tok&&leave('Bagian online gagal dimuat. Periksa internet lalu coba lagi.')}
- const code=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);let taken=0,nt;
- const on=(d,h)=>{if(h){if(d.t=='s'&&!G)taken=1;return}if(!G||peer!=nt)return;
-  const id='p'+String(d.id).replace(/\W/g,'').slice(0,20),p=G.P.get(id);
-  if(d.t=='join'){if(G.ban?.has(id))return nt.send({t:'no',id:d.id,m:'Pembuat room mengeluarkan kamu.'});if(!p&&G.P.size>=12)return nt.send({t:'no',id:d.id,m:'Room sudah penuh (12 pemain).'});
-   if(p){p.on=1;p.at=Date.now();p.n=cleanN(d.n);p.c=cleanC(d.c)}else addP(id,d.n,d.c,{at:Date.now(),far:1});cast()}
-  else if(p&&p.far){p.at=Date.now();const back=!p.on;p.on=1;if((d.t=='hi'||d.t=='r')&&G.ph=='lobby'&&p.r!=(d.r?1:0)){p.r=d.r?1:0;return cast()}if(d.t=='a')answer(id,d.i,d.k);else if(d.t=='c')talk(id,d.m,d.k);else if(d.t=='out'){p.on=0;if(G.ph=='lobby')G.P.delete(id);cast()}else if(back)cast()}};
- try{nt=await net(code,1,on)}catch(e){return tk==tok&&leave(NOSRV)}
- if(tk!=tok)return nt.destroy();peer=nt;if(!await nt.ready)return tk==tok&&leave(NOSRV);
- nt.send({t:'who'});await new Promise(r=>setTimeout(r,1200));if(tk!=tok)return;
- if(taken&&n<5){nt.destroy();peer=null;return openRoom(n+1)}
- G=newG();G.code=code;addP('host',s.n,myC());cast();
- nt.iv=setInterval(()=>{if(!G)return;let ch=0;for(const p of G.P.values())if(p.far&&p.on&&Date.now()-p.at>12000){p.on=0;ch=1;if(G.ph=='lobby'&&Date.now()-p.at>30000)G.P.delete(p.id)}for(const p of [...G.P.values()])if(p.far&&!p.on&&G.ph=='lobby'&&Date.now()-p.at>30000){G.P.delete(p.id);ch=1}ch?cast():share()},2500);
-}
-const share=()=>peer?.send({...view(),seq:++seq});
-async function join(code){
- wait('Gabung room '+code);if(window.claude)return leave(PREV);const tk=++tok;
- try{await lib()}catch(e){return tk==tok&&leave('Bagian online gagal dimuat. Periksa internet lalu coba lagi.')}
- let key='';try{key=sessionStorage.getItem(KEY('key'))||'';if(!key)sessionStorage.setItem(KEY('key'),key=rnd())}catch(e){key=rnd()}
- let nt,seen_=0,top=0,sig='';
- const on=d=>{if(peer!=nt)return;if(d.t=='bye')return seen_&&leave('Pembuat room menutup room.');if(d.t=='no')return d.id==key&&leave(String(d.m).slice(0,80));
-  if(d.t!='s'||!Array.isArray(d.P)||+d.seq<=top)return;top=+d.seq;seen_=Date.now();
-  for(const k of['i','N','k','sec','left','seq'])d[k]=Number(d[k])||0;
-  const meP=d.P.find(p=>p&&p.id=='p'+key);if(!meP)return;me='p'+key;
-  if(d.ph=='q'&&my.i==d.i&&my.k>=0&&!meP.d)nt.send({t:'a',id:key,i:my.i,k:my.k});
-  const g=JSON.stringify({...d,left:0,seq:0,mid:0});if(g!=sig){sig=g;paint(d)}};
- try{nt=await net(code,0,on)}catch(e){return tk==tok&&leave(NOSRV)}
- if(tk!=tok)return nt.destroy();peer=nt;nt.key=key;if(!await nt.ready)return tk==tok&&leave(NOSRV);if(tk!=tok)return;
- const t0=Date.now(),hello=()=>nt.send({t:'join',id:key,n:s.n,c:myC()});hello();
- nt.iv=setInterval(()=>{if(!V){if(Date.now()-t0>14000)return leave('Room '+code+' tidak ditemukan. Periksa kodenya, dan pastikan semua HP memakai versi terbaru (tutup lalu buka lagi halaman ini).');return hello()}
-  if(Date.now()-seen_>45000)return leave('Sambungan ke room terputus. Masukkan kode yang sama untuk masuk lagi.');
-  V.P.some(p=>p.id==me)?nt.send({t:'hi',id:key,r:rdy}):hello();pend=pend.filter(c=>!(V.chat||[]).some(x=>x.k==c.k)&&Date.now()-c.at<15000);pend.forEach(c=>nt.send({t:'c',id:key,m:c.m,k:c.k}))},2500);
-}
+function next(){clearTimeout(G.tm);if(G.ph!='r')return;if(++G.i<G.qs.length)return ask();if(!R){G.ph='end';return cast()}
+ const l=rank();R.finish(l.map(p=>({id:p.id,n:p.n,s:p.s+tx(' points',' poin')})),l[0].n+tx(' is the champion!',' juara 1!'))}
+function begin(){G.qs=build();G.i=0;my={i:-1,k:-1};ask()}
 // ---------- layar permainan
-const who=p=>esc(p.n)+(p.id==me?' (kamu)':'')+(p.bot?' (komputer)':'');
+const who=p=>esc(p.n)+(p.id==me?tx(' (you)',' (kamu)'):'')+(p.bot?tx(' (computer)',' (komputer)'):'');
 const row=(p,i)=>`<li class="${p.id==me?'you':''}"><b>${i+1}</b>${ava(p.c,p.ok?'benar':'biasa')}<span>${who(p)}</span>${p.g?`<em>+${+p.g}</em>`:''}<strong>${+p.s}</strong></li>`;
 function paint(v){
  const o=V;V=v;const boss=!!G,mp=v.P.find(p=>p.id==me)||{};
  if(o&&o.ph==v.ph&&o.i==v.i&&v.ph=='q'&&$('cnt')){$('cnt').textContent=cnt(v);return}
- if(boss&&inSet&&v.ph=='lobby')return;
- if(v.ph!='lobby')rdy=0;
- if(v.ph=='lobby'){my={i:-1,k:-1};
-  if(!(o&&o.ph=='lobby'&&$('lob'))){show(top_('Room','quit')+`<div class="wrap mid lob" id="lob"><div><p>Kode room</p><p class="code">${esc(v.code)}</p><p class="hint">${boss?'Bagikan kode ini. Jangan tutup atau pindah dari halaman ini selama bermain.':'Tekan Siap kalau sudah siap bermain.'}</p><p><b id="lset"></b></p><button class="go" id="lgo" data-a="${boss?'start':'ready'}"></button>${boss?'<button class="link" data-a="set">Ubah setelan soal</button>':''}</div>
-   <div><ul class="crowd" id="lppl"></ul><section class="chat"><h3>Obrolan</h3><ul id="lch" role="log" aria-label="Obrolan"></ul><div class="qk">${['Halo semua!','Aku siap!','Tunggu sebentar','Ayo mulai!'].map(x=>`<button data-a="quick">${x}</button>`).join('')}</div><form id="cf"><input id="ct" maxlength="100" autocomplete="off" placeholder="Tulis pesan" aria-label="Tulis pesan" enterkeyhint="send"><button class="go rose">Kirim</button></form></section></div></div>`,'plain');
-   $('cf').onsubmit=e=>{e.preventDefault();const m=$('ct').value;$('ct').value='';say(m)}}
-  $('lset').textContent=v.set;
-  const rest=v.P.filter(p=>p.id!='host'&&p.on),nr=rest.filter(p=>!p.r).length,b=$('lgo');
-  if(boss){b.disabled=!!nr||!rest.length;b.textContent=!rest.length?'Menunggu pemain lain':nr?`Menunggu ${nr} pemain siap`:`Mulai (${rest.length+1} pemain)`}
-  else{b.classList.toggle('ok',!!rdy);b.textContent=rdy?'Kamu siap! Tekan untuk batal':'Siap'}
-  const h=v.P.map(p=>`<li class="${p.r||p.id=='host'?'rd':''}">${ava(p.c,p.r?'benar':'biasa')}<span>${who(p)}</span><small>${p.id=='host'?'Pembuat room':!p.on?'Terputus':p.r?'Siap':'Belum siap'}</small>${boss&&p.id!='host'?`<button data-a="kick" data-id="${esc(p.id)}" aria-label="Keluarkan ${esc(p.n)}">Keluarkan</button>`:''}</li>`).join('');
-  if($('lppl')._h!=h)$('lppl').innerHTML=$('lppl')._h=h;
-  const c=(Array.isArray(v.chat)?v.chat:[]).slice(-25).map(x=>`<li class="${x.id==me?'you':''}"><b>${esc(x.n)}</b> ${esc(x.m)}</li>`).join('')||'<li class="nil">Belum ada pesan. Sapa yang lain!</li>',L=$('lch');
-  if(L._h!=c){L.innerHTML=L._h=c;L.scrollTop=L.scrollHeight}
-  return}
  if(v.ph=='q'){const t1=performance.now()+v.left;
-  show(`<div class="qtop"><span>Soal ${v.i+1} dari ${v.N}</span><span>${esc(CATS[v.q.c]||'')}</span><b id="sec"></b></div><div class="bar"><i id="bar"></i></div><div class="wrap q"><p class="ask">${esc(v.q.q)}</p><div class="ans">${v.q.o.map((x,k)=>`<button data-k="${k}" class="a${k}">${SHP[k]}<span>${esc(x)}</span></button>`).join('')}</div><p id="cnt" aria-live="polite">${cnt(v)}</p></div>`,'plain');
-  const tick=()=>{const l=Math.max(0,t1-performance.now());if(!$('bar'))return;$('bar').style.width=l/v.sec/10+'%';$('sec').textContent=Math.ceil(l/1000);if(!l)app.querySelectorAll('[data-k]').forEach(b=>b.disabled=true)};tick();clk=setInterval(tick,100);if(my.i==v.i)lock()}
+  show(`<div class="qtop"><span>${tx(`Question ${v.i+1} of ${v.N}`,`Soal ${v.i+1} dari ${v.N}`)}</span><span>${esc(CATS[v.q.c]||'')}</span><b id="sec"></b></div><div class="bar"><i id="bar"></i></div><div class="wrap q"><p class="ask">${esc(v.q.q)}</p><div class="ans">${v.q.o.map((x,k)=>`<button data-k="${k}" class="a${k}">${SHP[k]}<span>${esc(x)}</span></button>`).join('')}</div><p id="cnt" aria-live="polite">${cnt(v)}</p></div>`,'plain');
+  const tick=()=>{const l=Math.max(0,t1-performance.now());if(!$('bar'))return;$('bar').style.width=l/v.sec/10+'%';$('sec').textContent=Math.ceil(l/1000);if(!l)app.querySelectorAll('[data-k]').forEach(b=>b.disabled=true)};tick();clk=setInterval(tick,100);if(my.i==v.i)lock();else t0=performance.now()}
  if(v.ph=='r'){const g=mp.ok,ch=my.i==v.i?my.k:-1;
-  show(`<div class="rv"><div class="res ${g?'yes':'no'}">${ava(cleanC(mp.c),g?'benar':'salah','30 26 240 200')}<div><h2>${g?'Benar!':ch<0?'Waktu habis':'Belum tepat'}</h2><p>${g?'+'+ +mp.g+' poin':'Ayo coba lagi di soal berikutnya.'}</p></div></div><div class="wrap q"><p class="ask sm">${esc(v.q.q)}</p><p class="right a${+v.k}">${SHP[v.k]||''}<span>${esc(v.q.o[v.k])}</span></p>${boss?`<button class="go" data-a="next">${v.i+1<v.N?'Soal berikutnya':'Lihat juara'}</button>`:'<p class="hint">Sebentar lagi lanjut…</p>'}</div></div>`,'plain')}
+  show(`<div class="rv"><div class="res ${g?'yes':'no'}">${ava(cleanC(mp.c),g?'benar':'salah','30 26 240 200')}<div><h2>${g?tx('Correct!','Benar!'):ch<0?tx('Time is up','Waktu habis'):tx('Not quite','Belum tepat')}</h2><p>${g?'+'+ +mp.g+tx(' points',' poin'):tx('Try again on the next one.','Ayo coba lagi di soal berikutnya.')}</p></div></div><div class="wrap q"><p class="ask sm">${esc(v.q.q)}</p><p class="right a${+v.k}">${SHP[v.k]||''}<span>${esc(v.q.o[v.k])}</span></p>${boss?`<button class="go" data-a="next">${v.i+1<v.N?tx('Next question','Soal berikutnya'):tx('See the winners','Lihat juara')}</button>`:`<p class="hint">${tx('Next one coming up…','Sebentar lagi lanjut…')}</p>`}</div></div>`,'plain')}
  if(v.ph=='end'){const t=v.P.slice(0,3),ord=[1,0,2].filter(i=>t[i]);
-  show(`<div class="pd"><div class="pod">${bg}<h2>${t[0]?esc(t[0].n)+' juara 1!':'Selesai'}</h2><div class="steps">${ord.map(i=>`<div class="st s${i+1}"><svg class="pl" viewBox="20 20 260 402" aria-hidden="true">${draw(cleanC(t[i].c),i<2||t.length<3?'benar':'biasa')}</svg><div class="blk"><b>${i+1}</b><span>${who(t[i])}</span><small>${+t[i].s} poin</small></div></div>`).join('')}</div>${Array.from({length:34},(_,i)=>`<i class="cf" style="left:${i*37%100}%;background:${[...F5,'#FDBE2D','#C8325A'][i%7]};animation-delay:-${i*.37%4}s"></i>`).join('')}</div>
-  <div class="wrap">${v.P.length>3?`<ol class="rank" start="4">${v.P.map((p,i)=>i>2?row({...p,g:0},i):'').join('')}</ol>`:''}${boss?`<button class="go" data-a="again">Main lagi</button>`:'<p class="hint">Tunggu di sini kalau pembuat room mau main lagi.</p>'}<button class="link" data-a="quit">Keluar</button></div></div>`,'plain')}
+  show(`<div class="pd"><div class="pod">${bg}<h2>${t[0]?esc(t[0].n)+tx(' wins!',' juara 1!'):tx('Finished','Selesai')}</h2><div class="steps">${ord.map(i=>`<div class="st s${i+1}"><svg class="pl" viewBox="20 20 260 402" aria-hidden="true">${draw(cleanC(t[i].c),i<2||t.length<3?'benar':'biasa')}</svg><div class="blk"><b>${i+1}</b><span>${who(t[i])}</span><small>${+t[i].s} ${tx('points','poin')}</small></div></div>`).join('')}</div>${Array.from({length:34},(_,i)=>`<i class="cf" style="left:${i*37%100}%;background:${[...F5,'#FDBE2D','#C8325A'][i%7]};animation-delay:-${i*.37%4}s"></i>`).join('')}</div>
+  <div class="wrap">${v.P.length>3?`<ol class="rank" start="4">${v.P.map((p,i)=>i>2?row({...p,g:0},i):'').join('')}</ol>`:''}<button class="go" data-a="startsolo">${tx('Play again','Main lagi')}</button><button class="link" data-a="home">${tx('Back','Kembali')}</button></div></div>`,'plain')}
 }
-const cnt=v=>`${v.P.filter(p=>p.d).length} dari ${v.P.filter(p=>p.on).length} pemain sudah menjawab`;
-function say(m){m=cleanM(m);if(!m)return;const k=rnd();if(G)talk('host',m,k);else if(peer){pend.push({k,m,at:Date.now()});peer.send({t:'c',id:peer.key,m,k})}}
+const cnt=v=>{const a=v.P.filter(p=>p.d).length,b=v.P.filter(p=>p.on).length;return tx(`${a} of ${b} players answered`,`${a} dari ${b} pemain sudah menjawab`)};
 function lock(){app.querySelectorAll('[data-k]').forEach(b=>{b.disabled=true;b.classList.toggle('pick',+b.dataset.k==my.k)})}
 // ---------- soal sendiri
 let ed=-1;
 function own(m=''){const e=mine[ed]||{q:'',o:['','','','']};
- show(top_('Soal sendiri')+`<form class="wrap" id="of">${m?`<p class="msg" role="status">${m}</p>`:''}<label>Soal<textarea id="oq" rows="2" maxlength="160" required>${esc(e.q)}</textarea></label>${e.o.map((x,i)=>`<label>${i?'Jawaban salah '+i:'Jawaban benar'}<input id="o${i}" maxlength="60" required autocomplete="off" value="${esc(x)}"></label>`).join('')}<button class="go">${ed<0?'Tambah soal':'Simpan perubahan'}</button><p class="hint">Soal tersimpan di perangkat ini. Saat kamu membuat room, pilih kategori "Soal sendiri" agar semua pemain mendapat soalnya.</p><ul class="mine">${mine.map((q,i)=>`<li><span>${esc(q.q)}</span><button type="button" data-a="edit" data-id="${i}">Ubah</button><button type="button" data-a="del" data-id="${i}">Hapus</button></li>`).join('')}</ul></form>`,'plain');
- $('of').onsubmit=ev=>{ev.preventDefault();const q=$('oq').value.trim(),o=[0,1,2,3].map(i=>$('o'+i).value.trim());if(!q||o.some(x=>!x))return;if(new Set(o).size<4){$('o3').setCustomValidity('Keempat jawaban harus berbeda.');$('o3').reportValidity();$('o3').oninput=()=>$('o3').setCustomValidity('');return}
-  if(ed<0){mine.push({q,o});if(!cf.cats.includes('x'))cf.cats.push('x');SV('set',cf)}else mine[ed]={q,o};ed=-1;SV('soal',mine);own('Soal tersimpan.')}}
-const act={home(){if(!G&&!peer)home();else leave()},quit(){leave()},host(){if(named()){solo=0;setup()}},solo(){if(named()){solo=1;setup()}},open(){openRoom()},set(){solo=0;inSet=1;setup()},lobby(){inSet=0;cast()},quick(b){say(b.textContent)},ready(){rdy=rdy?0:1;const p=V.P.find(p=>p.id==me);if(p)p.r=rdy;peer?.send({t:'r',id:peer.key,r:rdy});paint(V)},own(){ed=-1;own()},
- char(){app.hidden=true;$('char').hidden=false;hero();panel()},start,next,
- startsolo(){G=newG();addP('host',s.n,myC());for(let i=0;i<cf.bots;i++)addP('bot'+i,['Bintang','Ombak','Kompas'][i],{h:pick(Object.keys(hair)),hc:pick(HC),b:pick(Object.keys(shirt)),bc:pick(CC),c:pick(Object.keys(pants)),cc:pick(CC),sk:Math.random()*5|0},{bot:1});start()},
- again(){if(!peer)return start();G.ph='lobby';for(const p of [...G.P.values()])if(!p.on)G.P.delete(p.id);cast()},
- kick(b){const p=G.P.get(b.dataset.id);if(p){(G.ban??=new Set).add(p.id);peer?.send({t:'no',id:p.id.slice(1),m:'Pembuat room mengeluarkan kamu.'});G.P.delete(p.id);cast()}},
- edit(b){ed=+b.dataset.id;own()},del(b){mine.splice(+b.dataset.id,1);ed=-1;SV('soal',mine);if(!mine.length){cf.cats=cf.cats.filter(c=>c!='x');if(!cf.cats.length)cf.cats=['u'];SV('set',cf)}own('Soal dihapus.')}};
+ show(top_(CATS.x)+`<form class="wrap" id="of">${m?`<p class="msg" role="status">${m}</p>`:''}<label>${tx('Question','Soal')}<textarea id="oq" rows="2" maxlength="160" required>${esc(e.q)}</textarea></label>${e.o.map((x,i)=>`<label>${i?tx('Wrong answer ','Jawaban salah ')+i:tx('Right answer','Jawaban benar')}<input id="o${i}" maxlength="60" required autocomplete="off" value="${esc(x)}"></label>`).join('')}<button class="go">${ed<0?tx('Add question','Tambah soal'):tx('Save changes','Simpan perubahan')}</button><p class="hint">${tx('Your questions are kept on this device. When you lead the quiz table online, choose the topic "My own questions" and everyone gets them.','Soal tersimpan di perangkat ini. Saat kamu jadi ketua meja kuis online, pilih kategori "Soal sendiri" agar semua pemain mendapat soalnya.')}</p><ul class="mine">${mine.map((q,i)=>`<li><span>${esc(q.q)}</span><button type="button" data-a="edit" data-id="${i}">${tx('Edit','Ubah')}</button><button type="button" data-a="del" data-id="${i}">${tx('Delete','Hapus')}</button></li>`).join('')}</ul></form>`,'plain');
+ $('of').onsubmit=ev=>{ev.preventDefault();const q=$('oq').value.trim(),o=[0,1,2,3].map(i=>$('o'+i).value.trim());if(!q||o.some(x=>!x))return;if(new Set(o).size<4){$('o3').setCustomValidity(tx('All four answers must be different.','Keempat jawaban harus berbeda.'));$('o3').reportValidity();$('o3').oninput=()=>$('o3').setCustomValidity('');return}
+  if(ed<0){mine.push({q,o});if(!cf.cats.includes('x'))cf.cats.push('x');SV('set',cf)}else mine[ed]={q,o};ed=-1;SV('soal',mine);own(tx('Question saved.','Soal tersimpan.'))}}
+const act={home(){if(G)clearTimeout(G.tm);G=V=null;home()},online(){if(named())SNSOnline.open()},solo(){if(named())setup()},own(){ed=-1;own()},
+ char(){app.hidden=true;$('char').hidden=false;hero();panel()},next,
+ startsolo(){G={ph:'q',P:new Map,qs:[],i:0,end:0};me='me';addP('me',s.n,myC());for(let i=0;i<cf.bots;i++)addP('bot'+i,(tx(0,1)?['Bintang','Ombak','Kompas']:['Star','Wave','Compass'])[i],{h:pick(Object.keys(hair)),hc:pick(HC),b:pick(Object.keys(shirt)),bc:pick(CC),c:pick(Object.keys(pants)),cc:pick(CC),sk:Math.random()*5|0},{bot:1});begin()},
+ edit(b){ed=+b.dataset.id;own()},del(b){mine.splice(+b.dataset.id,1);ed=-1;SV('soal',mine);if(!mine.length){cf.cats=cf.cats.filter(c=>c!='x');if(!cf.cats.length)cf.cats=['u'];SV('set',cf)}own(tx('Question deleted.','Soal dihapus.'))}};
 app.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.a)return act[d.a](b);
  if(d.s){if(d.s=='cats'){const h=cf.cats.includes(d.v);if(h&&cf.cats.filter(c=>c!='x'||mine.length).length<2)return;cf.cats=h?cf.cats.filter(c=>c!=d.v):[...cf.cats,d.v]}else cf[d.s]=+d.v;SV('set',cf);setup();app.querySelector(`[data-s="${d.s}"][data-v="${d.v}"]`)?.focus({preventScroll:true});return}
- if(d.k&&V?.ph=='q'&&my.i!=V.i){my={i:V.i,k:+d.k};lock();if(G)answer('host',my.i,my.k);else peer?.send({t:'a',id:peer.key,i:my.i,k:my.k})}};
+ if(d.k&&V?.ph=='q'&&my.i!=V.i){my={i:V.i,k:+d.k};lock();const a={i:my.i,k:my.k,ms:Math.round(performance.now()-t0)};R?R.act(a):answer('me',a.i,a.k,a.ms)}};
 $('done').onclick=()=>home();
-home();
+
+// ---------- online
+SNSOnline.init({id:'quiz',
+ start(r,i){R=r;me=i.me;G=V=null;my={i:-1,k:-1};document.body.classList.add('room');show(`<div class="wrap mid"><p class="big">${tx('Shuffling the questions…','Mengacak soal…')}</p></div>`,'plain');
+  if(i.host){cf={...cf,...i.set};if(!cf.cats.some(c=>c!='x'||mine.length))cf.cats=['u','s','m','i','b'];G={ph:'q',P:new Map,qs:[],i:0,end:0};i.players.forEach(p=>addP(p.id,p.n,p.c));setTimeout(()=>G&&begin(),900)}},
+ state(v){paint(v)},act(id,o){if(o)answer(id,o.i,o.k,o.ms)},
+ players(l){if(!G)return;let ch=0;for(const p of l){const q=G.P.get(p.id);if(q&&q.on!=p.on){q.on=p.on;ch=1}}if(ch){all();cast()}},
+ stop(){if(G)clearTimeout(G.tm);R=G=V=null;cf={...cf,...LS('set',{})};show('')}});
+document.documentElement.lang=tx('en','id');$('done').textContent=tx('Done','Selesai');if(SNSOnline.hub)show('');else home();
 }</script><script>if(self===top&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body></html>
