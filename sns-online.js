@@ -6,14 +6,25 @@
  try{if(window.parent!==window&&window.parent.SNSHub)hub=window.parent.SNSHub}catch(e){}
  var phone=/^(id|ms|in)\b/i.test(navigator.language||'')?'id':'en';try{var sv=JSON.parse(localStorage.getItem('sns-lang'));if(sv==='id'||sv==='en')phone=sv}catch(e){}
  function el(t,css,txt){var e=doc.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e}
+ /* In the room a game rests until its match starts and again once it is over: it draws nothing and makes no sound behind the table. */
+ var rest=function(){},rt=0;
+ if(hub)(function(){
+  var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),AC=window.AudioContext||window.webkitAudioContext,q=[],k=0,on=false,ac=[];
+  window.requestAnimationFrame=function(f){if(!on)return raf(f);q.push([--k,f]);return k};
+  window.cancelAnimationFrame=function(i){if(i<0)q=q.filter(function(x){return x[0]!==i});else caf(i)};
+  function set(c){try{var p=on?c.state==='running'&&c.suspend():c.state!=='running'&&c.state!=='closed'&&c.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+  if(AC){var W=function(o){var c=o?new AC(o):new AC();ac.push(c);c.addEventListener('statechange',function(){if(on)set(c)});return c};W.prototype=AC.prototype;window.AudioContext=window.webkitAudioContext=W}
+  ['pointerdown','pointerup','touchend','keydown'].forEach(function(n){window.addEventListener(n,function(){if(!on)ac.forEach(set)},true)});
+  rest=function(v){clearTimeout(rt);if(on===v)return;on=v;if(!v){var l=q;q=[];l.forEach(function(x){raf(x[1])})}ac.forEach(set)};
+ })();
  var S=window.SNSOnline={R:null,hub:hub,lang:phone,
   t:function(en,id){return(hub?hub.lang():S.lang)==='id'?id:en},
   /* the players' characters, drawn by the room page */
   avatar:function(){try{return hub&&window.parent.SNSAvatar}catch(e){return null}},
   /* round face pictures for a list of players: an SVG at once, then a light PNG */
   faces:function(l,cb,mood){var A=S.avatar();if(!A)return l.map(function(){return''});mood=mood||'biasa';var r=l.map(function(p){return A.url(p.c,mood,A.FACE,'#9ED8F0')});l.forEach(function(p,k){A.png(p.c,mood,A.FACE,144,144,'#9ED8F0').then(function(u){r[k]=u;if(cb)cb(k,u)},function(){})});return r},
-  init:function(c){C=c;var st=c.start,sp=c.stop;c.start=function(R,i){S.R=R;S.lang=i.lang||S.lang;st(R,i)};c.stop=function(){S.note('');try{if(sp)sp()}finally{S.R=null}};
-   if(hub){doc.documentElement.classList.add('in-room');doc.head.appendChild(el('style','','#fa-home,#sns-online-btn{display:none!important}'));hub.attach(window,c)}return S},
+  init:function(c){C=c;var st=c.start,sp=c.stop;c.start=function(R,i){rest(false);S.R=R;S.lang=i.lang||S.lang;st(R,i)};c.stop=function(){S.note('');try{if(sp)sp()}finally{S.R=null;rt=setTimeout(rest,300,true)}};
+   if(hub){doc.documentElement.classList.add('in-room');doc.head.appendChild(el('style','','#fa-home,#sns-online-btn{display:none!important}'));rt=setTimeout(rest,1500,true);hub.attach(window,c)}return S},
   open:function(){location.href='online.html#'+(C?C.id:'')},
   button:function(css,cls,txt){var b=el('button',css||'',txt||S.t('Play online','Main online'));b.type='button';b.id='sns-online-btn';if(cls)b.className=cls;b.addEventListener('click',function(e){e.stopPropagation();S.open()});return b},
   note:function(t){if(!note){if(!t)return;note=el('div','position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483500;background:#14284B;color:#fff;font:700 18px/1.3 "Baloo 2",system-ui,sans-serif;padding:10px 18px;border-radius:18px;pointer-events:none;text-align:center;width:max-content;max-width:86vw');note.setAttribute('role','status');doc.body.appendChild(note)}if(note.textContent!==t)note.textContent=t;note.style.display=t?'block':'none'},

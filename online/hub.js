@@ -128,6 +128,7 @@ function chat(){if(!P)return;const T=tables(),L=$('log'),low=L.scrollHeight-L.sc
  if(put(L,h)&&(low||!L._n)){L._n=1;L.scrollTop=L.scrollHeight}
  const seen=!run||open_;if(seen)unread=0;const u=$('un');u.textContent=unread>9?'9+':unread;u.hidden=!unread}
 function chatPos(){const c=$('chat');c.classList.toggle('show',!!open_);c.classList.toggle('big',!!chatBig&&!run);$('leave').hidden=!run;armed=0;put($('leave'),tr('Leave this game','Keluar dari permainan'));if(open_||!run)setTimeout(()=>{const L=$('log');L.scrollTop=L.scrollHeight});if(P)chat()}
+const toGame=()=>{if(run&&run.live&&!open_)try{frame.el.contentWindow.focus()}catch(e){}};/* the keyboard belongs to the game again once the chat is closed */
 /* ---------- drawing the screens ---------- */
 const render=()=>{if(!rt)rt=setTimeout(()=>{rt=0;safe(draw)},16)};
 function draw(){const v=view,party=!!P&&v!=='wait'&&v!=='home';document.body.className=[document.body.classList.contains('playing')?'playing':'',party?'party':'solo','v-'+v].join(' ').trim();document.documentElement.lang=lang;
@@ -215,8 +216,8 @@ const act={
  back(){if(view==='edit')return act.done();if(view==='table'||view==='podium')return stand();if(armed!=='room'){armed='room';toast(tr('Tap back again to leave the room','Tekan kembali sekali lagi untuk keluar dari room'));setTimeout(()=>armed=0,3000);return}leave();go('home')},
  invite(){const url=location.origin+location.pathname+'#'+P.code,t=tr(`Play with me on SNSKAZOKU Arcade! Room code: ${P.code}`,`Ayo main bareng di SNSKAZOKU Arcade! Kode room: ${P.code}`);if(navigator.share)navigator.share({title:'SNSKAZOKU Arcade',text:t,url}).catch(()=>{});else navigator.clipboard?.writeText(t+' '+url).then(()=>toast(tr('Invitation copied. Paste it in your chat.','Undangan disalin. Tempel di chat kamu.')),()=>toast(url,9000))},
  sit(v){sit(v)},join(v){sit(v.split('.')[0],v)},stand(){stand()},table(){pod=null;view='table';render()},launch(){launch()},ready(){P.set({r:P.self.r?0:1})},team(v){P.set({tm:+v})},pick(v,d){setPick(d.k,v)},set(v,d){const t=mine();if(t)setOpt(d.k,t.g.sets.find(s=>s.k===d.k).opts[+v][0])},
- quick(v,d,b){P?.say(b.textContent)},chatx(){if(run){open_=open_?0:1}else chatBig=chatBig?0:1;chatPos()},drawer(){open_=open_?0:1;chatPos();if(!open_)try{frame.el.contentWindow.focus()}catch(e){}},
- quit(){if(armed!=='quit'){armed='quit';put($('leave'),tr('Tap again to leave','Tekan lagi untuk keluar'));setTimeout(()=>{if(armed==='quit'){armed=0;put($('leave'),tr('Leave this game','Keluar dari permainan'))}},3000);return}armed=0;stand()},
+ quick(v,d,b){P?.say(b.textContent)},chatx(){if(run){open_=open_?0:1}else chatBig=chatBig?0:1;chatPos();toGame()},drawer(){open_=open_?0:1;chatPos();toGame()},
+ quit(){if(armed!=='quit'){armed='quit';put($('leave'),tr('Tap again to leave','Tekan lagi untuk keluar'));setTimeout(()=>{if(armed==='quit'){armed=0;put($('leave'),tr('Leave this game','Keluar dari permainan'))}},7000);return}armed=0;stand()},
  edit(){act.from=view;view='edit';render()},done(){view=act.from||(P?'lounge':'home');act.from='';render()},rand(){setMe(A.random())},mood(){mood=mood==='biasa'?'benar':'biasa';render()},tab(v){edit=v;$('ep').scrollTop=0;render()},ch(v,d){setMe({[d.k]:d.k==='sk'?+v:v})},
  who(v){const m=who(v);if(!m)return;if(m.me)return act.edit();const D=$('sheet');D.innerHTML=`<svg class="full" viewBox="${A.FULL}" aria-hidden="true">${A.draw(m.c,'benar')}</svg><h2>${esc(m.n)}</h2><p>${esc(stat(m))}</p>${P.leader()===P.id?`<button class="btn rose" data-a="kick" data-v="${esc(m.id)}">${tr('Remove from the room','Keluarkan dari room')}</button>`:''}<button class="btn pale" data-a="shut">${tr('Close','Tutup')}</button>`;D.showModal()},
  kick(v){P?.kick(v);$('sheet').close()},shut(){$('sheet').close()}};
@@ -224,7 +225,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('change',e=>{const k=e.target.dataset?.s;if(!k)return;const t=mine(),d=t?.g.sets.find(s=>s.k===k);if(d)setOpt(k,d.opts.find(o=>String(o[0])===e.target.value)[0])});
 document.addEventListener('input',e=>{if(e.target.id==='nm'){me.n=text(e.target.value,12);keepMe()}});
 $('cf').onsubmit=e=>{e.preventDefault();const i=$('ct'),m=i.value;i.value='';P?.say(m)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&run&&open_)act.drawer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&run&&open_)act.drawer();else if(!/^(Tab|Enter| |Shift|Control|Alt|Meta)$/.test(e.key))toGame()});
 /* phone back button, locked phone, reload */
 addEventListener('popstate',()=>{if(outing){outing=0;clear();return}if(!P)return;try{history.pushState({r:2},'','#'+P.code)}catch(e){}if(run)return act.drawer();act.back()});
 addEventListener('hashchange',()=>{const c=/^#(\d{4})$/.exec(location.hash)?.[1];if(c&&(!P||P.code!==c)){SS('room',null);if(me.n)enter(c);else go('home')}});
