@@ -40,8 +40,8 @@ input{width:100%;min-height:50px;border:2px solid #14284b55;border-radius:16px;p
 
 /* lounge */
 .v-lounge #view,.v-table #view{padding:12px calc(14px + var(--sr)) 18px calc(14px + var(--sl))}
-.mem{display:flex;gap:4px;overflow-x:auto;margin:0 -14px 12px;padding:2px 12px 4px;scrollbar-width:none}
-.mem button{width:78px;border:0;background:none;padding:2px;line-height:1.1;display:grid;justify-items:center}.mem .face{width:56px;height:56px;margin-bottom:3px;box-shadow:0 0 0 3px #fff,0 0 0 6px transparent}
+.mem{display:flex;gap:4px;overflow-x:auto;margin:-6px -14px 12px;padding:8px 12px 4px;scrollbar-width:none}
+.mem button{width:78px;border:0;background:none;padding:2px;line-height:1.1;display:grid;justify-items:center}.mem .face{width:56px;height:56px;margin-bottom:8px;box-shadow:0 0 0 3px #fff,0 0 0 6px transparent}
 .mem .at .face{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--sun)}.mem .busy .face{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--leaf)}.mem .off{opacity:.5}
 .mem b,.mem small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mem b{font-weight:700}.mem small{font-size:13px}
 #lh{margin-bottom:10px;text-wrap:balance}
