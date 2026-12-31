@@ -103,6 +103,12 @@ main{grid-template:100%/1fr 1.1fr}
 .pod{padding-top:8px}.pod h2{font-size:22px}.steps{padding-top:4px}.pl{height:44vh}.blk{font-size:14px;line-height:1.1;padding:3px}.blk b{font-size:26px}.blk small{font-size:13px}.s1 .blk{height:112px}.s2 .blk{height:88px}.s3 .blk{height:70px}
 }
 @media(orientation:landscape) and (max-height:520px){.lob{padding-top:6px}.lob .crowd{margin:6px 0}.lob .code{margin:0}.lob .hint{margin:4px 0;font-size:14px;line-height:1.25}.lob .link{margin-top:0}.top{padding:4px 14px}}
+.go:disabled{opacity:.55}.go.ok{background:#2E7D4F}
+.lob .crowd{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.lob .crowd li{border:3px solid transparent;padding:4px}.lob .crowd li.rd{border-color:#2E7D4F;background:#E3F3E8}.lob .crowd .ava{height:64px}.crowd span,.crowd small{display:block;overflow-wrap:anywhere}.crowd small{font-size:13px;font-weight:500}.lob .crowd button{min-height:36px;padding:0}
+.chat{text-align:left}.chat h3{margin:6px 0}.chat ul{list-style:none;margin:0;padding:8px 12px;height:170px;overflow-y:auto;background:#E4F3FA;border-radius:18px}.chat li{padding:3px 0;overflow-wrap:anywhere;line-height:1.3}.chat li.you b{color:var(--rose)}.chat .nil{opacity:.75}
+.qk{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.qk button{flex:none;border:0;border-radius:22px;background:#FFE9AE;padding:0 14px;font-weight:700;font-size:15px}
+#cf{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}#cf .go{min-height:50px}
+@media(orientation:landscape) and (max-height:520px){.chat ul{height:96px}}
 .arc{color:inherit;text-align:center;padding:10px;width:max-content}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -247,7 +253,7 @@ function setup(){
  <button class="go" data-a="${solo?'startsolo':G?'lobby':'open'}">${solo?'Mulai kuis':G?'Simpan setelan':'Buat kode room'}</button></div>`,'plain');app.scrollTop=y;
 }
 // ---------- soal
-const seen={};
+const seen=LS('seen',{}),SC=(a)=>(seen[a.q[2]]|0)*3+[0,1,5][Math.abs(a.l-cf.lv)];
 function mathQ(l){const r=(a,b)=>a+Math.random()*(b-a+1)|0;let q,a;
  if(l==1){let x=r(2,12),y=r(1,8);if(Math.random()<.5){q=`${x} + ${y}`;a=x+y}else{if(x<y)[x,y]=[y,x];q=`${x} − ${y}`;a=x-y}}
  else if(l==2){let x=r(3,12),y=r(3,12);[q,a]=pick([[`${x} × ${y}`,x*y],[`${x*y} ÷ ${x}`,y],[`${x*17} + ${y*13}`,x*17+y*13]])}
@@ -255,24 +261,27 @@ function mathQ(l){const r=(a,b)=>a+Math.random()*(b-a+1)|0;let q,a;
  const o=new Set([a]);while(o.size<4){const d=a+pick([-10,-3,-2,-1,1,2,3,4,10]);if(d>=0||a<0)o.add(d)}
  return{c:'m',q:[q+' = ?',q+' = ?',q+' = ?'],o:[...o].map(v=>[v,v,v].map(z=>String(z).replace('-','−')))}}
 function build(){
- const by=cf.cats.filter(c=>c!='x'||mine.length).map(c=>c=='m'?null:shuf(c=='x'?mine.map(m=>({c:'x',q:[m.q,m.q,m.q],o:m.o.map(t=>[t,t,t])})):BANK.filter(b=>b.c==c)).sort((a,b)=>c=='x'?0:Math.abs(a.l-cf.lv)-Math.abs(b.l-cf.lv)||(seen[a.q[2]]|0)-(seen[b.q[2]]|0)));
- const out=[],used=new Set;for(let i=0,miss=0;out.length<cf.n&&miss<by.length;i++){const p0=by[i%by.length];let q=p0?p0.shift():mathQ(+cf.lv);if(!p0){while(used.has(q.q[0]))q=mathQ(+cf.lv);used.add(q.q[0])}if(!q){miss++;continue}miss=0;seen[q.q[2]]=(seen[q.q[2]]|0)+1;const L0=+cf.lang,r=q.o[0][L0],o=shuf(q.o.map(v=>v[L0]));out.push({c:q.c,q:q.q[L0],o,k:o.indexOf(r)})}
- return shuf(out)}
+ const by=cf.cats.filter(c=>c!='x'||mine.length).map(c=>c=='m'?null:shuf(c=='x'?mine.map(m=>({c:'x',q:[m.q,m.q,m.q],o:m.o.map(t=>[t,t,t])})):BANK.filter(b=>b.c==c)).sort((a,b)=>c=='x'?(seen[a.q[2]]|0)-(seen[b.q[2]]|0):SC(a)-SC(b)));
+ const out=[],used=new Set;for(let i=0,miss=0;out.length<cf.n&&miss<by.length;i++){const p0=by[i%by.length];let q=p0?p0.shift():mathQ(+cf.lv);if(!p0){for(let z=0;z<60&&(used.has(q.q[0])||seen[q.q[0]]&&z<40);z++)q=mathQ(+cf.lv);used.add(q.q[0])}if(!q){miss++;continue}miss=0;seen[q.q[2]]=(seen[q.q[2]]|0)+1;const L0=+cf.lang,op=q.o,r=op[0][L0],o=shuf(op.map(v=>v[L0]));out.push({c:q.c,q:q.q[L0],o,k:o.indexOf(r)})}
+ const ks=Object.keys(seen);if(ks.length>1500)for(const k of ks.slice(0,500))delete seen[k];SV('seen',seen);return shuf(out)}
 // ---------- mesin room (berjalan di HP pembuat room)
 let G=null,peer=null,V=null,me='',my={i:-1,k:-1};
-const myC=()=>{const{n,...c}=s;return c},newG=()=>({ph:'lobby',code:'',P:new Map,qs:[],i:0,end:0});
+const myC=()=>{const{n,...c}=s;return c},newG=()=>({ph:'lobby',code:'',P:new Map,chat:[],qs:[],i:0,end:0});
 const cleanN=n=>String(n??'').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12)||'Tamu';
 const cleanC=c=>ok(c)?{h:c.h,hc:c.hc,b:c.b,bc:c.bc,c:c.c,cc:c.cc,sk:c.sk}:myC();
-const addP=(id,n,c,x={})=>G.P.set(id,{id,n:cleanN(n),c:cleanC(c),s:0,g:0,t:0,k:-1,on:1,...x});
+const addP=(id,n,c,x={})=>G.P.set(id,{id,n:cleanN(n),c:cleanC(c),s:0,g:0,t:0,k:-1,on:1,r:0,...x});
 const rank=()=>[...G.P.values()].sort((a,b)=>b.s-a.s||a.t-b.t);
-function view(){const q=G.qs[G.i];return{t:'s',ph:G.ph,code:G.code,i:G.i,N:G.qs.length,left:Math.max(0,G.end-Date.now()),sec:+cf.sec,set:`${LV[cf.lv]} · bahasa ${LANG[cf.lang]} · ${cf.n} soal`,q:G.ph=='q'||G.ph=='r'?{c:q.c,q:q.q,o:q.o}:0,k:G.ph=='r'?q.k:-1,P:(G.ph=='end'?rank():[...G.P.values()]).map(p=>({id:p.id,n:p.n,c:p.c,s:G.ph=='end'?p.s:0,g:p.g,d:p.k>=0,ok:G.ph=='r'&&p.k==q.k,bot:p.bot|0,on:p.on}))}}
+function view(){const q=G.qs[G.i];return{t:'s',ph:G.ph,chat:G.ph=='lobby'?G.chat.slice(-25):0,code:G.code,i:G.i,N:G.qs.length,left:Math.max(0,G.end-Date.now()),sec:+cf.sec,set:`${LV[cf.lv]} · bahasa ${LANG[cf.lang]} · ${cf.n} soal`,q:G.ph=='q'||G.ph=='r'?{c:q.c,q:q.q,o:q.o}:0,k:G.ph=='r'?q.k:-1,P:(G.ph=='end'?rank():[...G.P.values()]).map(p=>({id:p.id,n:p.n,c:p.c,s:G.ph=='end'?p.s:0,g:p.g,d:p.k>=0,ok:G.ph=='r'&&p.k==q.k,bot:p.bot|0,on:p.on,r:p.r|0}))}}
 function cast(){me='host';share();paint(view())}
 function ask(){clearTimeout(G.tm);G.ph='q';G.end=Date.now()+cf.sec*1000;for(const p of G.P.values()){p.k=-1;p.g=0;if(p.bot){const i=G.i;setTimeout(()=>{if(G&&G.ph=='q'&&G.i==i){const q=G.qs[i];answer(p.id,i,Math.random()<.62?q.k:Math.random()*4|0)}},(2+Math.random()*cf.sec*.55)*1000)}}G.tm=setTimeout(reveal,cf.sec*1000+400);cast()}
 function answer(id,i,k){const p=G&&G.P.get(id);if(!p||G.ph!='q'||i!==G.i||p.k>=0||!Number.isInteger(k)||k<0||k>3)return;p.k=k;const l=Math.max(0,G.end-Date.now())/(cf.sec*1000);p.t+=1-l;if(k==G.qs[i].k){p.g=Math.round(500+500*l);p.s+=p.g}
  if([...G.P.values()].every(p=>p.k>=0||!p.on)){clearTimeout(G.tm);G.tm=setTimeout(reveal,500)}cast()}
 function reveal(){clearTimeout(G.tm);if(G.ph!='q')return;G.ph='r';G.tm=setTimeout(next,5000);cast()}
 function next(){clearTimeout(G.tm);if(G.ph!='r')return;if(++G.i<G.qs.length)ask();else{G.ph='end';cast()}}
-function start(){G.qs=build();G.i=0;my={i:-1,k:-1};for(const p of G.P.values()){p.s=0;p.t=0;if(!p.on)G.P.delete(p.id)}try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}ask()}
+const need=()=>[...G.P.values()].filter(p=>p.far&&p.on&&!p.r).length,far=()=>[...G.P.values()].filter(p=>p.far&&p.on).length;
+const cleanM=m=>String(m??'').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,100);
+function talk(id,m,k){const p=G.P.get(id);m=cleanM(m);k=String(k).slice(0,20);if(!p||!m||G.ph!='lobby'||G.chat.some(c=>c.k==k))return;const now=Date.now();if(now-(p.ct||0)<600)return;p.ct=now;G.chat.push({k,id,n:p.n,m});if(G.chat.length>40)G.chat.shift();cast()}
+function start(){if(peer&&(need()||!far()))return;inSet=0;for(const p of G.P.values())p.r=0;G.qs=build();G.i=0;my={i:-1,k:-1};for(const p of G.P.values()){p.s=0;p.t=0;if(!p.on)G.P.delete(p.id)}try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}ask()}
 // ---------- sambungan lewat internet (server perantara MQTT, isi pesan dienkripsi dengan kode room)
 // [alamat, nama pengguna, sandi] - semuanya server umum; kalau satu mati, yang lain dipakai
 const BROK=window.QBROK||[['wss://public.cloud.shiftr.io','public','public'],['wss://demo.tbmq.io:443/mqtt','demo'],['wss://broker.emqx.io:8084/mqtt'],['wss://broker.hivemq.com:8884/mqtt'],['wss://mqtt.eclipseprojects.io:443/mqtt']];
@@ -283,7 +292,7 @@ const NOSRV='Server permainan tidak bisa dihubungi. Periksa internet, matikan VP
 const wait=(t,x='quit')=>show(top_(t,x)+'<div class="wrap mid"><p class="big">Menyambungkan…</p></div>','plain');
 async function net(code,host,on){
  const te=new TextEncoder,C=crypto.subtle,base=await C.importKey('raw',te.encode(code),'PBKDF2',false,['deriveBits']);
- const bits=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('snskazoku-quiz-v2'),iterations:200000},base,384));
+ const bits=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('snskazoku-quiz-v3'),iterations:200000},base,384));
  const key=await C.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
  const T0='snskazoku-quiz/'+Array.from(bits.slice(32),b=>b.toString(16).padStart(2,'0')).join(''),out=T0+(host?'/h':'/c'),inn=host?[T0+'/c',T0+'/h']:[T0+'/h'];
  const mine_=rnd(),ids=new Set;let q=Promise.resolve(),dead=0,up;const ready=new Promise(r=>up=r);
@@ -295,7 +304,8 @@ async function net(code,host,on){
   send(o){o=JSON.stringify({...o,from:mine_,mid:rnd()});return q=q.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await C.encrypt({name:'AES-GCM',iv},key,te.encode(o)));const s64=btoa(String.fromCharCode(...iv,...x));cl.forEach(c=>c.connected&&c.publish(out,s64))}).catch(()=>{})},
   destroy(){dead=1;clearInterval(this.iv);q.then(()=>setTimeout(()=>cl.forEach(c=>c.end(true)),400))}}
 }
-function leave(m=''){if(G){clearTimeout(G.tm);peer?.send({t:'bye'})}else if(peer&&V)peer.send({t:'out',id:me});peer?.destroy();G=peer=V=null;tok++;last=0;my={i:-1,k:-1};home(m)}
+function leave(m=''){if(G){clearTimeout(G.tm);peer?.send({t:'bye'})}else if(peer&&V)peer.send({t:'out',id:me});peer?.destroy();G=peer=V=null;tok++;last=0;rdy=0;pend=[];inSet=0;my={i:-1,k:-1};home(m)}
+let rdy=0,pend=[],inSet=0;
 let tok=0,last=0,seq=0;
 async function openRoom(n=0){
  wait('Buat room');if(window.claude)return leave(PREV);const tk=++tok;
@@ -305,7 +315,7 @@ async function openRoom(n=0){
   const id='p'+String(d.id).replace(/\W/g,'').slice(0,20),p=G.P.get(id);
   if(d.t=='join'){if(G.ban?.has(id))return nt.send({t:'no',id:d.id,m:'Pembuat room mengeluarkan kamu.'});if(!p&&G.P.size>=12)return nt.send({t:'no',id:d.id,m:'Room sudah penuh (12 pemain).'});
    if(p){p.on=1;p.at=Date.now();p.n=cleanN(d.n);p.c=cleanC(d.c)}else addP(id,d.n,d.c,{at:Date.now(),far:1});cast()}
-  else if(p&&p.far){p.at=Date.now();const back=!p.on;p.on=1;if(d.t=='a')answer(id,d.i,d.k);else if(d.t=='out'){p.on=0;if(G.ph=='lobby')G.P.delete(id);cast()}else if(back)cast()}};
+  else if(p&&p.far){p.at=Date.now();const back=!p.on;p.on=1;if((d.t=='hi'||d.t=='r')&&G.ph=='lobby'&&p.r!=(d.r?1:0)){p.r=d.r?1:0;return cast()}if(d.t=='a')answer(id,d.i,d.k);else if(d.t=='c')talk(id,d.m,d.k);else if(d.t=='out'){p.on=0;if(G.ph=='lobby')G.P.delete(id);cast()}else if(back)cast()}};
  try{nt=await net(code,1,on)}catch(e){return tk==tok&&leave(NOSRV)}
  if(tk!=tok)return nt.destroy();peer=nt;if(!await nt.ready)return tk==tok&&leave(NOSRV);
  nt.send({t:'who'});await new Promise(r=>setTimeout(r,1200));if(tk!=tok)return;
@@ -328,9 +338,9 @@ async function join(code){
  try{nt=await net(code,0,on)}catch(e){return tk==tok&&leave(NOSRV)}
  if(tk!=tok)return nt.destroy();peer=nt;nt.key=key;if(!await nt.ready)return tk==tok&&leave(NOSRV);if(tk!=tok)return;
  const t0=Date.now(),hello=()=>nt.send({t:'join',id:key,n:s.n,c:myC()});hello();
- nt.iv=setInterval(()=>{if(!V){if(Date.now()-t0>14000)return leave('Room '+code+' tidak ditemukan. Periksa kodenya, dan pastikan pembuat room masih membuka halamannya.');return hello()}
+ nt.iv=setInterval(()=>{if(!V){if(Date.now()-t0>14000)return leave('Room '+code+' tidak ditemukan. Periksa kodenya, dan pastikan semua HP memakai versi terbaru (tutup lalu buka lagi halaman ini).');return hello()}
   if(Date.now()-seen_>45000)return leave('Sambungan ke room terputus. Masukkan kode yang sama untuk masuk lagi.');
-  V.P.some(p=>p.id==me)?nt.send({t:'hi',id:key}):hello()},2500);
+  V.P.some(p=>p.id==me)?nt.send({t:'hi',id:key,r:rdy}):hello();pend=pend.filter(c=>!(V.chat||[]).some(x=>x.k==c.k)&&Date.now()-c.at<15000);pend.forEach(c=>nt.send({t:'c',id:key,m:c.m,k:c.k}))},2500);
 }
 // ---------- layar permainan
 const who=p=>esc(p.n)+(p.id==me?' (kamu)':'')+(p.bot?' (komputer)':'');
@@ -338,9 +348,21 @@ const row=(p,i)=>`<li class="${p.id==me?'you':''}"><b>${i+1}</b>${ava(p.c,p.ok?'
 function paint(v){
  const o=V;V=v;const boss=!!G,mp=v.P.find(p=>p.id==me)||{};
  if(o&&o.ph==v.ph&&o.i==v.i&&v.ph=='q'&&$('cnt')){$('cnt').textContent=cnt(v);return}
- if(v.ph=='lobby'){my={i:-1,k:-1};show(top_('Room','quit')+`<div class="wrap mid lob"><div><p>Kode room</p><p class="code">${esc(v.code)}</p><p class="hint">${boss?'Bagikan kode ini. Jangan tutup atau pindah dari halaman ini selama bermain.':'Kamu sudah masuk. Tunggu pembuat room memulai.'}</p><p><b>${esc(v.set)}</b></p>
-  ${boss?`<button class="go" data-a="start">Mulai (${v.P.length} pemain)</button><button class="link" data-a="set">Ubah setelan soal</button>`:''}</div><div>
-  <ul class="crowd">${v.P.map(p=>`<li>${ava(p.c)}<span>${who(p)}</span>${boss&&p.id!='host'?`<button data-a="kick" data-id="${esc(p.id)}" aria-label="Keluarkan ${esc(p.n)}">Keluarkan</button>`:''}</li>`).join('')}</ul></div></div>`,'plain')}
+ if(boss&&inSet&&v.ph=='lobby')return;
+ if(v.ph!='lobby')rdy=0;
+ if(v.ph=='lobby'){my={i:-1,k:-1};
+  if(!(o&&o.ph=='lobby'&&$('lob'))){show(top_('Room','quit')+`<div class="wrap mid lob" id="lob"><div><p>Kode room</p><p class="code">${esc(v.code)}</p><p class="hint">${boss?'Bagikan kode ini. Jangan tutup atau pindah dari halaman ini selama bermain.':'Tekan Siap kalau sudah siap bermain.'}</p><p><b id="lset"></b></p><button class="go" id="lgo" data-a="${boss?'start':'ready'}"></button>${boss?'<button class="link" data-a="set">Ubah setelan soal</button>':''}</div>
+   <div><ul class="crowd" id="lppl"></ul><section class="chat"><h3>Obrolan</h3><ul id="lch" role="log" aria-label="Obrolan"></ul><div class="qk">${['Halo semua!','Aku siap!','Tunggu sebentar','Ayo mulai!'].map(x=>`<button data-a="quick">${x}</button>`).join('')}</div><form id="cf"><input id="ct" maxlength="100" autocomplete="off" placeholder="Tulis pesan" aria-label="Tulis pesan" enterkeyhint="send"><button class="go rose">Kirim</button></form></section></div></div>`,'plain');
+   $('cf').onsubmit=e=>{e.preventDefault();const m=$('ct').value;$('ct').value='';say(m)}}
+  $('lset').textContent=v.set;
+  const rest=v.P.filter(p=>p.id!='host'&&p.on),nr=rest.filter(p=>!p.r).length,b=$('lgo');
+  if(boss){b.disabled=!!nr||!rest.length;b.textContent=!rest.length?'Menunggu pemain lain':nr?`Menunggu ${nr} pemain siap`:`Mulai (${rest.length+1} pemain)`}
+  else{b.classList.toggle('ok',!!rdy);b.textContent=rdy?'Kamu siap! Tekan untuk batal':'Siap'}
+  const h=v.P.map(p=>`<li class="${p.r||p.id=='host'?'rd':''}">${ava(p.c,p.r?'benar':'biasa')}<span>${who(p)}</span><small>${p.id=='host'?'Pembuat room':!p.on?'Terputus':p.r?'Siap':'Belum siap'}</small>${boss&&p.id!='host'?`<button data-a="kick" data-id="${esc(p.id)}" aria-label="Keluarkan ${esc(p.n)}">Keluarkan</button>`:''}</li>`).join('');
+  if($('lppl')._h!=h)$('lppl').innerHTML=$('lppl')._h=h;
+  const c=(Array.isArray(v.chat)?v.chat:[]).slice(-25).map(x=>`<li class="${x.id==me?'you':''}"><b>${esc(x.n)}</b> ${esc(x.m)}</li>`).join('')||'<li class="nil">Belum ada pesan. Sapa yang lain!</li>',L=$('lch');
+  if(L._h!=c){L.innerHTML=L._h=c;L.scrollTop=L.scrollHeight}
+  return}
  if(v.ph=='q'){const t1=performance.now()+v.left;
   show(`<div class="qtop"><span>Soal ${v.i+1} dari ${v.N}</span><span>${esc(CATS[v.q.c]||'')}</span><b id="sec"></b></div><div class="bar"><i id="bar"></i></div><div class="wrap q"><p class="ask">${esc(v.q.q)}</p><div class="ans">${v.q.o.map((x,k)=>`<button data-k="${k}" class="a${k}">${SHP[k]}<span>${esc(x)}</span></button>`).join('')}</div><p id="cnt" aria-live="polite">${cnt(v)}</p></div>`,'plain');
   const tick=()=>{const l=Math.max(0,t1-performance.now());if(!$('bar'))return;$('bar').style.width=l/v.sec/10+'%';$('sec').textContent=Math.ceil(l/1000);if(!l)app.querySelectorAll('[data-k]').forEach(b=>b.disabled=true)};tick();clk=setInterval(tick,100);if(my.i==v.i)lock()}
@@ -351,6 +373,7 @@ function paint(v){
   <div class="wrap">${v.P.length>3?`<ol class="rank" start="4">${v.P.map((p,i)=>i>2?row({...p,g:0},i):'').join('')}</ol>`:''}${boss?`<button class="go" data-a="again">Main lagi</button>`:'<p class="hint">Tunggu di sini kalau pembuat room mau main lagi.</p>'}<button class="link" data-a="quit">Keluar</button></div></div>`,'plain')}
 }
 const cnt=v=>`${v.P.filter(p=>p.d).length} dari ${v.P.filter(p=>p.on).length} pemain sudah menjawab`;
+function say(m){m=cleanM(m);if(!m)return;const k=rnd();if(G)talk('host',m,k);else if(peer){pend.push({k,m,at:Date.now()});peer.send({t:'c',id:peer.key,m,k})}}
 function lock(){app.querySelectorAll('[data-k]').forEach(b=>{b.disabled=true;b.classList.toggle('pick',+b.dataset.k==my.k)})}
 // ---------- soal sendiri
 let ed=-1;
@@ -358,7 +381,7 @@ function own(m=''){const e=mine[ed]||{q:'',o:['','','','']};
  show(top_('Soal sendiri')+`<form class="wrap" id="of">${m?`<p class="msg" role="status">${m}</p>`:''}<label>Soal<textarea id="oq" rows="2" maxlength="160" required>${esc(e.q)}</textarea></label>${e.o.map((x,i)=>`<label>${i?'Jawaban salah '+i:'Jawaban benar'}<input id="o${i}" maxlength="60" required autocomplete="off" value="${esc(x)}"></label>`).join('')}<button class="go">${ed<0?'Tambah soal':'Simpan perubahan'}</button><p class="hint">Soal tersimpan di perangkat ini. Saat kamu membuat room, pilih kategori "Soal sendiri" agar semua pemain mendapat soalnya.</p><ul class="mine">${mine.map((q,i)=>`<li><span>${esc(q.q)}</span><button type="button" data-a="edit" data-id="${i}">Ubah</button><button type="button" data-a="del" data-id="${i}">Hapus</button></li>`).join('')}</ul></form>`,'plain');
  $('of').onsubmit=ev=>{ev.preventDefault();const q=$('oq').value.trim(),o=[0,1,2,3].map(i=>$('o'+i).value.trim());if(!q||o.some(x=>!x))return;if(new Set(o).size<4){$('o3').setCustomValidity('Keempat jawaban harus berbeda.');$('o3').reportValidity();$('o3').oninput=()=>$('o3').setCustomValidity('');return}
   if(ed<0){mine.push({q,o});if(!cf.cats.includes('x'))cf.cats.push('x');SV('set',cf)}else mine[ed]={q,o};ed=-1;SV('soal',mine);own('Soal tersimpan.')}}
-const act={home(){if(!G&&!peer)home();else leave()},quit(){leave()},host(){if(named()){solo=0;setup()}},solo(){if(named()){solo=1;setup()}},open(){openRoom()},set(){solo=0;setup()},lobby(){cast()},own(){ed=-1;own()},
+const act={home(){if(!G&&!peer)home();else leave()},quit(){leave()},host(){if(named()){solo=0;setup()}},solo(){if(named()){solo=1;setup()}},open(){openRoom()},set(){solo=0;inSet=1;setup()},lobby(){inSet=0;cast()},quick(b){say(b.textContent)},ready(){rdy=rdy?0:1;const p=V.P.find(p=>p.id==me);if(p)p.r=rdy;peer?.send({t:'r',id:peer.key,r:rdy});paint(V)},own(){ed=-1;own()},
  char(){app.hidden=true;$('char').hidden=false;hero();panel()},start,next,
  startsolo(){G=newG();addP('host',s.n,myC());for(let i=0;i<cf.bots;i++)addP('bot'+i,['Bintang','Ombak','Kompas'][i],{h:pick(Object.keys(hair)),hc:pick(HC),b:pick(Object.keys(shirt)),bc:pick(CC),c:pick(Object.keys(pants)),cc:pick(CC),sk:Math.random()*5|0},{bot:1});start()},
  again(){if(!peer)return start();G.ph='lobby';for(const p of [...G.P.values()])if(!p.on)G.P.delete(p.id);cast()},
