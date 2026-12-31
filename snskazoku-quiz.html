@@ -274,7 +274,8 @@ function reveal(){clearTimeout(G.tm);if(G.ph!='q')return;G.ph='r';G.tm=setTimeou
 function next(){clearTimeout(G.tm);if(G.ph!='r')return;if(++G.i<G.qs.length)ask();else{G.ph='end';cast()}}
 function start(){G.qs=build();G.i=0;my={i:-1,k:-1};for(const p of G.P.values()){p.s=0;p.t=0;if(!p.on)G.P.delete(p.id)}try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}ask()}
 // ---------- sambungan lewat internet (server perantara MQTT, isi pesan dienkripsi dengan kode room)
-const BROK=window.QBROK||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+// [alamat, nama pengguna, sandi] - semuanya server umum; kalau satu mati, yang lain dipakai
+const BROK=window.QBROK||[['wss://public.cloud.shiftr.io','public','public'],['wss://demo.tbmq.io:443/mqtt','demo'],['wss://broker.emqx.io:8084/mqtt'],['wss://broker.hivemq.com:8884/mqtt'],['wss://mqtt.eclipseprojects.io:443/mqtt']];
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(36)).join('').slice(0,14);
 const lib=()=>new Promise((y,n)=>{if(window.mqtt)return y();const e=document.createElement('script');e.src='snskazoku-quiz/mqtt.min.js';e.onload=y;e.onerror=n;document.head.append(e)});
 const PREV='Room dengan kode belum bisa dipakai di halaman pratinjau ini. Coba dulu "Main sendiri" dengan lawan komputer.';
@@ -286,7 +287,7 @@ async function net(code,host,on){
  const key=await C.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
  const T0='snskazoku-quiz/'+Array.from(bits.slice(32),b=>b.toString(16).padStart(2,'0')).join(''),out=T0+(host?'/h':'/c'),inn=host?[T0+'/c',T0+'/h']:[T0+'/h'];
  const mine_=rnd(),ids=new Set;let q=Promise.resolve(),dead=0,up;const ready=new Promise(r=>up=r);
- const cl=BROK.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:3000,connectTimeout:9000,keepalive:20,clean:true,clientId:'sns'+rnd()});
+ const cl=BROK.map(([u,username,password])=>{const c=mqtt.connect(u,{...(username&&{username,password}),reconnectPeriod:3000,connectTimeout:9000,keepalive:20,clean:true,clientId:'sns'+rnd()});
   c.on('connect',()=>c.subscribe(inn,e=>{if(!e)up(1)}));c.on('error',()=>{});
   c.on('message',async(t,m)=>{try{const b=Uint8Array.from(atob(m.toString()),x=>x.charCodeAt(0));const o=JSON.parse(new TextDecoder().decode(await C.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))));
    if(dead||!o||o.from==mine_||ids.has(o.mid))return;ids.add(o.mid);if(ids.size>600)ids.delete(ids.values().next().value);on(o,t.endsWith('/h'))}catch(e){}});return c});
