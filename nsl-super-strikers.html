@@ -23,6 +23,8 @@
 <body>
 <canvas id="game" tabindex="0" aria-label="Nusantara Super League football game"></canvas>
 <noscript><div id="nojs">Please turn on JavaScript to play.</div></noscript>
+<script src="sns-online.js"></script>
+<style>#sns-online-btn{font:800 16px/1 system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #fff;background:#C8325A;color:#fff;cursor:pointer;box-shadow:0 3px 10px #0006}#sns-online-btn[hidden]{display:none}</style>
 <script>
 (function () {
 'use strict';
@@ -3470,6 +3472,40 @@ resize();
 ensureBallArt(BALL_R * 2 * view.s * dpr);
 Game.set(new TitleScene());
 requestAnimationFrame((t) => { last = t; frame(t); });
+
+// =================================================================== MAIN ONLINE (dua HP menjalankan pertandingan yang sama)
+if (window.SNSOnline) {
+  let net = null;
+  class OnlineScene extends MatchScene {
+    setPause() {} autoPause() {} quit() {} pointerDown() {}
+    update(dt) { this.t += dt; if (!net) return; applyHuman(net.pad, 0, true); net.lock.tick(dt); if (net) net.watch(this.match); }
+  }
+  const idx = (id) => { const i = TEAMS.findIndex((t) => t.id === id); return i < 0 ? 0 : i; };
+  SNSOnline.init({ id: 'nsl', title: 'Nusantara Super League online', min: 2, max: 2, chip: 'top:auto;bottom:max(4px,env(safe-area-inset-bottom))',
+    settings: [{ k: 'dur', label: 'Lama pertandingan', def: 90, opts: [[60, '60 detik'], [90, '90 detik'], [120, '120 detik']] }, { k: 'fmt', label: 'Pemain', opts: [['1v1', '1 lawan 1'], ['2v2', '2 lawan 2 (dibantu komputer)']] }],
+    pick: { label: 'Pilih klubmu', opts: TEAMS.map((t) => [t.id, t.name]) },
+    start(R, i) {
+      const me = i.me === i.players[0].id ? 0 : 1, same = SNSOnline.same(i.seed), pad = { inp: touchState() };
+      const two = i.set.fmt === '2v2', cfg = { teams: i.players.map((p) => TEAMS[idx(p.pk)]), roster: two ? [['p1', 'ai'], ['p2', 'ai']] : [['p1'], ['p2']], diff: [1, 1], buddyDiff: 1, duration: i.set.dur, solo: true, format: i.set.fmt, onEnd() {} };
+      Sound.stopAmb(); let sc; same(() => { sc = new OnlineScene(cfg); });
+      const m = sc.match, q = [], hum = [m.players.find((p) => p.ctrl === 'p1'), m.players.find((p) => p.ctrl === 'p2')];
+      hum.forEach((p, k) => { p.label = i.players[k].n.toUpperCase(); }); m.sfx = (...a) => { q.push(a); };
+      const os = m.step.bind(m); m.step = (dt) => { same(() => os(dt)); while (q.length) { const a = q.shift(); try { Sound[a[0]](a[1], a[2]); } catch (e) {} } };
+      const pk = ['x', 'y', 'vx', 'vy', 'power', 'facing', 'stunT', 'slideT', 'kickT'], sy = SNSOnline.sync(() => [[m, ['state', 'stateT', 'timeLeft', 'golden']], [m.score, [0, 1]], [m.ball, ['x', 'y', 'vx', 'vy', 'held']], ...m.players.map((p) => [p, pk])]);
+      const put = (p, b) => { const n = p.inp; n.left = !!(b & 1); n.right = !!(b & 2); n.jump = !!(b & 4); if (b & 8) n.jumpP = true; if (b & 16) n.kickP = true; if (b & 32) n.supP = true; };
+      let done = 0;
+      net = { R, pad, lock: SNSOnline.lock({ me, delay: SNSOnline.delay(i.rtt), send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
+        sample() { const n = pad.inp, b = (n.left ? 1 : 0) | (n.right ? 2 : 0) | (n.jump ? 4 : 0) | (n.jumpP ? 8 : 0) | (n.kickP ? 16 : 0) | (n.supP ? 32 : 0); n.jumpP = n.kickP = n.supP = false; return b; },
+        step(a, b) { put(hum[0], a); put(hum[1], b); m.update(1 / 60); } }),
+        watch(mm) { if (mm.finished && !done) { done = 1; Sound.stopAmb(); if (i.host) { const r = mm.result(), w = r.winner === 1 ? [1, 0] : [0, 1]; R.finish(w.map((k) => ({ id: i.players[k].id, n: i.players[k].n, s: cfg.teams[k].name + ' ' + r.score[k] })), i.players[w[0]].n + ' menang ' + Math.max(...r.score) + '-' + Math.min(...r.score) + '!'); } } } };
+      window.__NSLnet = { m, net }; Game.set(sc); layout();
+    },
+    fast(id, o) { if (net) net.lock.recv(o); },
+    players(l) { if (net && SNSOnline.R.host && l.some((p) => !p.on)) { const w = l.find((p) => p.on); SNSOnline.R.finish([{ id: w.id, n: w.n, s: '' }].concat(l.filter((p) => p !== w).map((p) => ({ id: p.id, n: p.n, s: 'Terputus' }))), w.n + ' menang!'); } },
+    stop() { if (net) net.lock.stop(); net = null; Sound.stopAmb(); Game.set(new MainMenu()); layout(); } });
+  const b = SNSOnline.button('position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom))'); document.body.appendChild(b);
+  setInterval(() => { b.hidden = !(Game.scene instanceof TitleScene || Game.scene instanceof MainMenu); }, 250);
+}
 window.__NSL = { FormatScene, rosterFor, Sound, view, Game, TEAMS, Match, Tournament, Settings, DEBUG, Touch, startFriendly, startCupMatch, layout, BracketScene, ResultScene, ChampionScene, TeamSelect, MainMenu, HelpScene, SettingsScene, DifficultyScene };
 })();
 </script>

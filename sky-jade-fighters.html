@@ -144,6 +144,8 @@
   <svg viewBox="0 0 48 48"><rect x="15" y="4" width="18" height="40" rx="4" fill="none" stroke="#ffd23f" stroke-width="3.5"/><circle cx="24" cy="38" r="2" fill="#ffd23f"/></svg>
   Turn your phone sideways for a bigger screen!
 </div>
+<script src="sns-online.js"></script>
+<style>#sns-online-btn{font:800 16px/1 system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #fff;background:#C8325A;color:#fff;cursor:pointer;box-shadow:0 3px 10px #0006}#sns-online-btn[hidden]{display:none}</style>
 <script>
 'use strict';
 /* =====================================================================
@@ -6316,7 +6318,7 @@ class Game {
     if (Math.abs(dt - STEP_MS) < 1.5) dt = STEP_MS;   // lock to 60 Hz displays: no judder
     this.acc += dt;
     let n = 0;
-    while (this.acc >= STEP_MS - 0.01 && n < 5) { this.update(); this.acc -= STEP_MS; n++; }
+    while (this.acc >= STEP_MS - 0.01 && n < 5) { if (this.net) this.net.lock.tick(1 / 60); else this.update(); this.acc -= STEP_MS; n++; }
     if (n >= 5) this.acc = 0;
     this.render();
     this.fpsCount++;
@@ -7833,9 +7835,35 @@ Object.assign(Game.prototype, {
 /* ---------------------------------------------------------------------
  * BOOT
  * ------------------------------------------------------------------- */
+/* ===== MAIN ONLINE: dua HP menjalankan pertarungan yang sama, yang dikirim hanya tombol ===== */
+class NetController extends Controller { constructor() { super(); this.bits = 0; } update() { ACTIONS.forEach((a, i) => { this.held[a] = !!(this.bits >> i & 1); this.pressed[a] = !!(this.bits >> (i + 8) & 1); }); } }
+function onlineSky(g) {
+  let net = null; const keys = g.handleGlobalKeys.bind(g), menu = g.updateMatchEndMenu.bind(g), upd = g.update.bind(g), end = g.endSelect.bind(g), sfx = g.sfx;
+  g.handleGlobalKeys = () => { if (!net) keys(); }; g.updateMatchEndMenu = () => { if (!net) menu(); }; g.endSelect = (i) => { if (!net) end(i); };
+  SNSOnline.init({ id: 'skyjade', title: 'SKY × JADE online', min: 2, max: 2, chip: 'top:auto;bottom:max(4px,env(safe-area-inset-bottom))',
+    settings: [{ k: 'st', label: 'Arena', def: 'acak', opts: [['acak', 'Acak']].concat(STAGES.map((s) => [s.id, s.name || s.id])) }], pick: { label: 'Pilih petarung', opts: ROSTER.map((c) => [c.id, c.name]) },
+    start(R, i) {
+      const me = i.me === i.players[0].id ? 0 : 1, same = SNSOnline.same(i.seed), c = [new NetController(), new NetController()], q = [];
+      const d = i.players.map((p) => CHARACTERS[p.pk] || ROSTER[0]), pad = new KeyboardController(g.input, KEYMAP_SOLO), st = STAGE_BY_ID[i.set.st] || STAGES[i.seed % STAGES.length];
+      g.sfx = new Proxy(sfx, { get: (o, k) => typeof o[k] === 'function' ? (...a) => { q.push([k, a]); } : o[k] });
+      same(() => { g.frame = 0; g.mode = 'cpu'; g.sel.pick = d.map((x) => x.id); g.sel.stageId = st.id; g.setFighters(d[0], d[1]); g.arena = null; g.setStage(st); g.banner = null; g.flashAlpha = 0; g.shakeMag = 0; g.slowAcc = 0; g.prevCamX = g.camX; g.p1.controller = c[0]; g.p2.controller = c[1]; g.wins = [0, 0]; g.round = 1; g.startRound(); });
+      const fk = ['x', 'y', 'vx', 'vy', 'hp', 'meter', 'facing'], sy = SNSOnline.sync(() => [[g, ['timer', 'phase', 'phaseTime', 'round']], [g.wins, [0, 1]], [g.p1, fk], [g.p2, fk]]); let done = 0;
+      const lock = SNSOnline.lock({ me, delay: SNSOnline.delay(i.rtt), send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
+        sample() { if (g.touch) g.touch.sync(); pad.update(); let b = 0; ACTIONS.forEach((a, k) => { if (pad.held[a]) b |= 1 << k; if (pad.pressed[a]) b |= 1 << (k + 8); }); g.input.endFrame(); return b; },
+        step(a, b) { c[0].bits = a; c[1].bits = b; const keep = g.input.pressed; g.input.pressed = new Set(); same(upd); g.input.pressed = keep; while (q.length) { const [k, x] = q.shift(); try { sfx[k](...x); } catch (e) {} }
+          if (g.phase === 'matchEnd' && g.phaseTime > 100 && !done) { done = 1; if (i.host) { const w = g.matchWinner === 1 ? [1, 0] : [0, 1]; R.finish(w.map((k) => ({ id: i.players[k].id, n: i.players[k].n, s: d[k].name + ' ' + g.wins[k] })), g.matchWinner < 0 ? 'Seri!' : i.players[w[0]].n + ' menang!'); } } } });
+      g.paused = false; g.net = net = { lock }; window.__skynet = net;
+    },
+    fast(id, o) { if (net) net.lock.recv(o); },
+    players(l) { if (net && SNSOnline.R.host && l.some((p) => !p.on)) { const w = l.find((p) => p.on); SNSOnline.R.finish([{ id: w.id, n: w.n, s: '' }].concat(l.filter((p) => p !== w).map((p) => ({ id: p.id, n: p.n, s: 'Terputus' }))), w.n + ' menang!'); } },
+    stop() { if (net) net.lock.stop(); g.net = net = null; g.sfx = sfx; g.enterTitle(); } });
+  const b = SNSOnline.button('position:fixed;z-index:50;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))'); document.body.appendChild(b);
+  setInterval(() => { b.hidden = g.phase !== 'title'; }, 250);
+}
 window.addEventListener('load', () => {
   const canvas = document.getElementById('game');
   window.skyJade = new Game(canvas);   // exposed for tinkering in the dev console
+  if (window.SNSOnline) onlineSky(window.skyJade);
   canvas.focus();
 });
 

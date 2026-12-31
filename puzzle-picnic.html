@@ -43,6 +43,8 @@ button:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
 .cap b{font-size:16px;background:#0003;border-radius:10px;padding:5px 12px;display:inline-block}
 @media(max-width:680px){#modes{grid-template-columns:1fr}#modes button{flex-direction:row}.art{flex:0 0 40%;min-height:165px}.cap h2{font-size:22px}}
 </style>
+<script src="sns-online.js"></script>
+<style>#race{display:grid;gap:3px;font:700 14px Nunito,sans-serif}#race[hidden]{display:none}#race div{display:grid;grid-template-columns:90px 1fr 56px;gap:8px;align-items:center}#race span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#race i{height:10px;border-radius:5px;background:#0003;overflow:hidden}#race u{display:block;height:100%;background:#1f9a4c;transition:width .3s}#race .me u{background:#d63a5e}#race b{text-align:right}</style>
 <main id="home">
 <header><div><h1>Puzzle picnic</h1><p>Sharp eyes ready? Pick a puzzle.</p></div><div id="total" class="num"></div></header>
 <div id="modes">
@@ -205,7 +207,7 @@ const stars=n=>star(n>0)+star(n>1)+star(n>2);
 let ac;const beep=(...f)=>{if(!sound)return;try{ac=ac||new (self.AudioContext||self.webkitAudioContext)();ac.resume();f.forEach((q,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=q;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.17)})}catch(e){}};
 
 /* ---------- screens ---------- */
-let G=null,G0=0,mode='find';
+let G=null,G0=0,mode='find',ON=null;
 const show=id=>{for(const s of['home','levels','game'])$(s).hidden=s!==id;$('win').hidden=true;if(id!=='game')G=null;scrollTo(0,0)};
 function home(){show('home');const sum=Object.values(save).flat().reduce((a,b)=>a+b,0);$('total').innerHTML=star(1)+`${sum} of ${LV*9} stars`;
  document.querySelectorAll('#modes button').forEach(b=>{const m=b.dataset.m;b.querySelector('b').textContent=save[m].length>=LV?'All levels done':'Play level '+upto(m)})}
@@ -219,14 +221,14 @@ function start(m,l,old){mode=m;show('game');G=old||{m,l,seed:Math.random()*1e9|0
  else if(m==='diff'){const wide=bw>bh;st.className='diff '+(wide?'wide':'tall');const w=wide?bw/2-4:bw,h=wide?bh:bh/2-4;if(!G.W){const q=Math.min(1.8,Math.max(.6,w/h));G.W=Math.round(800*Math.sqrt(q));G.H=Math.round(800/Math.sqrt(q))}const b=G.b=buildDiff(l,G.seed,G.W,G.H);$('g-title').textContent=`Find ${b.goal.length} differences`;st.innerHTML=pic(b.th,b.a,G.W,G.H,G.seed)+pic(b.th,b.b,G.W,G.H,G.seed)}
  else{G.q=G.q||bw/bh;const b=G.b=buildMaze(l,G.seed,G.q);$('g-title').textContent=b.goal.length>1?`Collect ${b.goal.length} carrots, then go home`:'Get the carrot, then go home';st.innerHTML=mazeSvg(b,G.got.length,G.pos);G.got.forEach(c=>st.querySelector(`[data-c="${c}"]`).remove())}
  if(m!=='maze')G.got.forEach(i=>mark(i));count()}
-const count=()=>{$('count').textContent=`${G.got.length} / ${G.b.goal.length}`};
+const count=()=>{$('count').textContent=`${G.got.length} / ${G.b.goal.length}`;ON&&ON.prog()};
 const item=i=>(G.m==='find'?G.b.it:G.b.all)[i];
 const ring=(o,c)=>`<ellipse class="${c}" cx="${o.x}" cy="${o.y-o.s*.47}" rx="${o.s*.58}" ry="${o.s*.58}"/>`;
 const fxs=()=>$('stage').querySelectorAll('.fx');
 function mark(i){const o=item(i);if(G.m==='find'){$('stage').querySelector(`[data-i="${i}"]`).classList.add('got');fxs()[0].insertAdjacentHTML('beforeend',`<g class="pop" transform="translate(${o.x} ${o.y-o.s*.45}) scale(${o.s/64})"><circle r="15" fill="#1f9a4c" stroke="#fff" stroke-width="4"/><path d="M-7 0l5 6 9-11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`)}
  else fxs().forEach(f=>f.insertAdjacentHTML('beforeend',`<g class="pop">${ring(o,'ring')}${ring(o,'ring')}</g>`))}
 function unhint(){document.querySelectorAll('.hint').forEach(e=>e.remove())}
-function win(){const g=G,bad=g.m==='maze'?g.hints*3:g.miss+g.hints*2,n=bad<=2?3:bad<=7?2:1;save[g.m][g.l-1]=Math.max(save[g.m][g.l-1]||0,n);keep();g.over=1;beep(523,659,784,1047);
+function win(){if(ON){G.over=1;return ON.win()}const g=G,bad=g.m==='maze'?g.hints*3:g.miss+g.hints*2,n=bad<=2?3:bad<=7?2:1;save[g.m][g.l-1]=Math.max(save[g.m][g.l-1]||0,n);keep();g.over=1;beep(523,659,784,1047);
  setTimeout(()=>{if(G!==g)return;$('w-title').textContent=n===3?'Perfect!':n===2?'Great job!':'You did it!';$('w-stars').innerHTML=stars(n);$('w-text').textContent=n===3?`Level ${g.l} done with sharp eyes.`:'Fewer hints and wrong taps earn more stars.';if(g.m==='maze'&&n<3)$('w-text').textContent='Use fewer hints to earn more stars.';$('w-next').hidden=g.l>=LV;$('win').hidden=false;(g.l<LV?$('w-next'):$('w-again')).focus()},700)}
 
 /* tapping pictures */
@@ -264,6 +266,22 @@ $('w-next').onclick=()=>start(mode,G.l+1);$('w-again').onclick=()=>start(mode,G.
 /* home pictures */
 {const a=document.querySelectorAll('.art');const d=buildDiff(1,4,520,340);a[0].children[0].innerHTML=pic(d.th,d.a,520,340,4,'slice');a[0].children[1].innerHTML=pic(d.th,d.b,520,340,4,'slice');
 G=null;a[1].innerHTML=mazeSvg(buildMaze(9,11,.8),0,0,'slice').replace('id="trail"','');const f=buildFind(2,9,460,560);a[2].innerHTML=pic(f.th,f.it,460,560,9,'slice')}
+
+/* ===== MAIN ONLINE: gambar sama untuk semua, siapa selesai duluan ===== */
+if(window.SNSOnline){
+ let R=null,H=null,t0=0,iv=0,inf=null;const LVS={1:8,2:30,3:60},bar=document.createElement('div');bar.id='race';$('top').after(bar);
+ const ft=t=>(t/60|0)+':'+(t%60).toFixed(1).padStart(4,'0'),tot=()=>G?G.b.goal.length+(G.m==='maze'?1:0):1;
+ ON={prog(){R.act({g:G.got.length})},win(){const t=(performance.now()-t0)/1000+G.miss*3;beep(523,659,784,1047);R.act({fin:+t.toFixed(1)});SNSOnline.note('Selesai! '+ft(t)+(G.miss?' (salah ketuk '+G.miss+'x, +'+G.miss*3+' detik)':'')+'. Menunggu yang lain…')}};const on=ON;ON=null;
+ const draw=()=>{if(!R||!inf)return;const s=inf.st||{pr:{},fn:{}};bar.innerHTML=inf.players.map(p=>`<div class="${p.id===R.me?'me':''}"><span>${String(p.n).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</span><i><u style="width:${s.fn[p.id]?100:Math.min(96,100*(+s.pr[p.id]||0)/tot())}%"></u></i><b>${s.fn[p.id]?ft(+s.fn[p.id]):(+s.pr[p.id]||0)+'/'+(G?G.b.goal.length:0)}</b></div>`).join('')};
+ const check=()=>{if(!H||H.end)return;const l=R.players().filter(p=>p.on),d=l.filter(p=>H.fn[p.id]);if(d.length&&(d.length===l.length||Date.now()-H.t1>90000)){H.end=1;const r=R,rk=inf.players.map(p=>({id:p.id,n:p.n,t:H.fn[p.id]||1e6-(H.pr[p.id]||0),s:H.fn[p.id]?ft(H.fn[p.id]):(H.pr[p.id]||0)+' ditemukan'})).sort((a,b)=>a.t-b.t).map(({id,n,s})=>({id,n,s}));setTimeout(()=>r.finish(rk),2200)}};
+ SNSOnline.init({id:'puzzle',chip:'top:auto;bottom:6px;left:6px;transform:none',title:'Puzzle picnic online',min:2,max:8,settings:[{k:'m',label:'Permainan',opts:[['diff','Cari perbedaan'],['maze','Labirin'],['find','Cari semuanya']]},{k:'lv',label:'Tingkat',def:1,opts:[[1,'Mudah'],[2,'Sedang'],[3,'Sulit']]}],
+  start(r,i){R=r;inf=i;H=i.host?{pr:{},fn:{}}:null;ON=null;const m=i.set.m;$('g-back').hidden=$('hint').hidden=true;bar.hidden=false;
+   start(m,LVS[i.set.lv]||8,{m,l:LVS[i.set.lv]||8,seed:i.seed%1e9,got:[],miss:0,hints:0,pos:0,W:m==='find'?900:800,H:m==='find'?1100:800,q:.8});$('hint').hidden=true;$('g-lv').textContent='Online';G.over=1;$('stage').style.visibility='hidden';draw();
+   let n=3;SNSOnline.note('Mulai dalam 3');iv=setInterval(()=>{if(--n>0)return SNSOnline.note('Mulai dalam '+n);clearInterval(iv);SNSOnline.note('');if(!R||!G)return;$('stage').style.visibility='';G.over=0;ON=on;t0=performance.now();if(H)iv=setInterval(check,1000)},1000)},
+  act(id,o){if(!H)return;if(o.g>=0)H.pr[id]=+o.g;if(o.fin>0&&!H.fn[id]){H.fn[id]=+o.fin;H.t1=H.t1||Date.now()}R.setState({pr:H.pr,fn:H.fn});check()},
+  state(s){inf.st=s;draw()},players(){check()},stop(){clearInterval(iv);SNSOnline.note('');R=H=ON=null;$('stage').style.visibility='';$('g-back').hidden=$('hint').hidden=false;bar.hidden=true;home()}});
+ bar.hidden=true;document.querySelector('#home header').after(SNSOnline.button('margin:0 0 14px;width:100%;font-size:20px;background:#3a1f4d;color:#ffcf3a','b'));document.querySelector('#sns-online-btn').textContent='Main online bareng teman';
+}
 const hot=self.claude?.hot,boot=d=>{const g=d?.g;if(d?.v===2&&g&&INFO[g.m]&&g.l>=1&&g.l<=LV)start(g.m,g.l,g);else home()};
 hot?.snapshot(()=>({v:2,g:G&&!G.over?{...G,b:undefined}:null}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
