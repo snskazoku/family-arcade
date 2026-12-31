@@ -233,7 +233,7 @@ let wl=null;async function awake(){try{wl=await navigator.wakeLock?.request('scr
 /* the on-screen keyboard must not cover the message box */
 const vv=self.visualViewport;if(vv){const f=()=>{if(vv.scale>1.05)return;const s=document.documentElement.style;s.setProperty('--vh',vv.height+'px');s.setProperty('--vt',Math.max(0,vv.offsetTop)+'px')};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}
 /* ---------- go ---------- */
-A.mount();{const h=location.hash.slice(1),r=SS('room');if(S.by[h]||h==='new'){want=S.by[h]?h:'';try{history.replaceState(null,'',location.pathname)}catch(e){}}
+A.mount();{const h=location.hash.slice(1);if(h==='new')SS('room',null);const r=SS('room');if(S.by[h]||h==='new'){want=S.by[h]?h:'';try{history.replaceState(null,'',location.pathname)}catch(e){}}
  if(/^\d{4}$/.test(h)){if(me.n)enter(h);else go('home',tr('Type your name to join room ','Tulis nama kamu untuk masuk ke room ')+h)}else if(r&&/^\d{4}$/.test(r.code)&&me.n)enter(r.code);else if(h==='new')me.n?enter('',1):go('home',tr('Type your name, then make the room.','Tulis nama kamu dulu, lalu buat room.'));else render()}
 self.__hub={get P(){return P},get run(){return run},get view(){return view},get frame(){return frame},tables,sit,launch};
 })();
