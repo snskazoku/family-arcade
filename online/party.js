@@ -11,7 +11,7 @@ const b64=u=>{let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode.app
 let lib=null;const load=()=>lib??=new Promise((y,n)=>{if(window.mqtt)return y();const e=document.createElement('script');e.src='online/mqtt.min.js';e.onload=y;e.onerror=()=>{lib=null;n(new Error('lib'))};document.head.append(e)});
 
 class Party{
- /* cb: change(), chat(entry), kicked(), clean(raw)->fields to keep */
+ /* cb: change(), chat(entry), kicked(), more(list of finished matches), clean(raw)->fields to keep */
  constructor(code,id,self,cb){Object.assign(this,{code,id,cb,self:{...self},ss:rnd(6),q:0,members:new Map,chat:[],runs:new Map,seen:new Set,ban:new Set,lat:RELAYS.map(()=>[]),dq:Promise.resolve(),eq:Promise.resolve(),dead:false,ok:false,cl:[],beatAt:0,pingAt:0,born:now()})}
  async open(){await load();if(this.dead)return false;const C=crypto.subtle,base=await C.importKey('raw',te.encode(this.code),'PBKDF2',false,['deriveBits']);
   const bits=new Uint8Array(await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('snskazoku-party-v4'),iterations:200000},base,384));
@@ -25,7 +25,9 @@ class Party{
   return Promise.race([ready,new Promise(r=>setTimeout(()=>r(false),13000))])}
  subs(){return[this.T+'/p',this.T+'/q/'+this.id,...[...this.runs.keys()].map(r=>this.T+'/g/'+r)]}
  live(){return this.cl.filter(c=>c.on_)}
- recv(t,m,i){if(this.dead)return;const s=m.toString();if(t.startsWith(this.T+'/q/')){const d=now()-Number(s);if(d>=0&&d<8000){const l=this.lat[i];l.push(d);if(l.length>5)l.shift()}return}
+ /* is the internet really working? my own pings come back every few seconds */
+ online(){return now()-(this.pong||0)<9000}
+ recv(t,m,i){if(this.dead)return;const s=m.toString();if(t.startsWith(this.T+'/q/')){this.pong=now();const d=now()-Number(s);if(d>=0&&d<8000){const l=this.lat[i];l.push(d);if(l.length>5)l.shift()}return}
   const mid=s.slice(0,8);if(this.seen.has(mid))return;this.seen.add(mid);if(this.seen.size>1500){const it=this.seen.values();for(let k=0;k<500;k++)this.seen.delete(it.next().value)}
   this.dq=this.dq.then(async()=>{try{const b=un64(s.slice(8)),o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},this.key,b.subarray(12))));if(this.dead||!o||typeof o!='object')return;
    const g=t.slice(this.T.length);if(g=='/p')this.take(o);else if(g.startsWith('/g/'))this.runs.get(g.slice(3))?.(o)}catch(e){if(e&&e.name!='OperationError')console.error(e)}})}
@@ -44,6 +46,7 @@ class Party{
    if(!old||old.key!=key||old.away)this.cb.change()}
   else if(o.t=='w'){if(!this.wt)this.wt=setTimeout(()=>{this.wt=0;this.beat()},Math.random()*150)}
   else if(o.t=='c')this.add(o);
+  else if(o.t=='l')this.cb.more?.(o);
   else if(o.t=='h'&&o.to==this.id&&Array.isArray(o.c))o.c.slice(-30).forEach(e=>this.add(e,1));
   else if(o.t=='b'){const m=this.members.get(id);if(m){this.members.delete(id);this.cb.gone?.(m);this.cb.change()}}
   else if(o.t=='k'&&id==this.leader()){const to=text(o.to,24);if(to==this.id)return this.cb.kicked();this.ban.add(to);if(this.members.delete(to))this.cb.change()}}

@@ -35,10 +35,12 @@
   delay:function(ow){return Math.max(4,Math.min(24,Math.ceil((ow||120)*.06)+4))},
   /* Every phone plays the same match step by step; only the buttons travel.
      o: {n, me, ids, names, ow, host, sample(), step(inputs), snap(), fix(z,h), send(msg), out(i)} */
-  lock:function(o){
+  lock:function(o){if(o.me<0)return S.look(o);
    var n=o.n,me=o.me,D=S.delay(o.ow),f=0,mine=D,inp=[],got=[],off=[],seen=[],pf=[],pt=[],pv=[],pg=[],low=[],calm=0,acc=0,st=0,dead=0,ls=0,lf=0,hist={},t0=performance.now(),every=n>2?4:3,limit=o.limit||(n>2?9000:16000),i,j;
    for(i=0;i<n;i++){inp[i]=[];for(j=0;j<D;j++)inp[i][j]=0;got[i]=D-1;off[i]=-1;seen[i]=t0;pf[i]=0;pt[i]=t0;pv[i]=0;pg[i]=[];for(j=0;j<n;j++)pg[i][j]=D-1;low[i]=99}
    got[me]=1e9;
+   /* someone who only watches asks for all buttons so far: send them packed as value, how often, value, how often ... */
+   var told={};function tell(id,a){var t=performance.now(),b=[],i;if(t-(told[id]||-1e4)<400)return;told[id]=t;for(i=0;i<n;i++){var q=inp[i],k=Math.max(0,(a&&a[i])|0),end=have(i),r=[];while(k<=end&&r.length<3000){var v=q[k],c=1;while(k+c<=end&&q[k+c]===v)c++;r.push(v,c);k+=c}b.push(r)}o.send({h:1,to:id,a:a,b:b,d:off,f:f})}
    var live=function(i){return i!==me&&off[i]<0},have=function(i){return i===me?mine-1:got[i]};
    function adv(i,t){return f-(pf[i]+Math.min(8,(t-pt[i])*.06))}
    function send(){var t=performance.now(),a=mine,v=[],g=[],i;for(i=0;i<n;i++){g.push(have(i));v.push(i===me?0:Math.round(adv(i,t)*10)/10);if(live(i))a=Math.min(a,pg[i][me]+1)}
@@ -49,7 +51,7 @@
    function take(i,a,b){var q=inp[i],x;if(i===me||!q||!b)return;for(x=0;x<b.length&&x<200;x++)if(a+x>got[i]&&q[a+x]===undefined)q[a+x]=b[x]|0;while(q[got[i]+1]!==undefined)got[i]++}
    function quit(i,at){if(off[i]>=0)return;off[i]=at;if(o.out)o.out(i)}
    return{frame:function(){return f},delay:function(){return D},gone:function(i){return off[i]>=0&&f>=off[i]},
-    recv:function(id,d){var i=o.ids.indexOf(id),t=performance.now(),x;if(dead||i<0||i===me)return;
+    recv:function(id,d){var i=o.ids.indexOf(id),t=performance.now(),x;if(d.w&&!dead){if(d.to===o.ids[me])tell(id,d.a);return}if(dead||i<0||i===me)return;
      if(d.k){seen[i]=t;take(i,d.a|0,d.b);for(x=0;x<n;x++)if(d.g&&d.g[x]>pg[i][x])pg[i][x]=d.g[x];if(d.f>pf[i]||d.f===pf[i]&&t-pt[i]>400){pf[i]=d.f;pt[i]=t;pv[i]=+(d.v&&d.v[me])||0}
       if(d.g)low[i]=Math.min(low[i],d.g[me]-d.f);(d.r||[]).forEach(function(r){take(r[0]|0,r[1]|0,r[2])});
       if(d.d&&o.ids[0]===id)for(x=0;x<n;x++)if(d.d[x]>=0)quit(x,d.d[x])}
@@ -70,6 +72,26 @@
      /* the leader lets the match continue without a player who has been gone for long; the others must have told us what they still received from them */
      if(!me)for(i=1;i<n;i++)if(off[i]<0&&t-seen[i]>limit){var top=got[i],ok=1;for(x=1;x<n;x++)if(x!==i&&live(x)){if(t-seen[x]>1200)ok=t-seen[x]>limit?ok:0;top=Math.max(top,pg[x][i])}if(ok&&got[i]>=top)quit(i,top+1)}
      if(f-lf>=every||t-ls>(wait>=0?110:90))send()},
+    stop:function(){dead=1;S.note('')}}},
+  /* Only watching: the same match, rebuilt step by step from the players' buttons. Joining late is a quick replay. o: as for lock, plus id (this phone) */
+  look:function(o){
+   var n=o.n,f=0,inp=[],got=[],off=[],acc=0,dead=0,hist={},zs={},asked=-1e4,who=0,top=0,idle=0,quiet=true,i;
+   for(i=0;i<n;i++){inp[i]=[];got[i]=-1;off[i]=-1}
+   function take(i,a,b){var q=inp[i],x;if(!q||!b)return;for(x=0;x<b.length;x++)if(a+x>got[i]&&q[a+x]===undefined)q[a+x]=b[x]|0;while(q[got[i]+1]!==undefined)got[i]++}
+   function gone(l){if(l)for(var x=0;x<n;x++)if(l[x]>=0&&off[x]<0){off[x]=l[x];if(o.out)o.out(x)}}
+   function ahead(){var m=1e9,i;for(i=0;i<n;i++)m=Math.min(m,off[i]>=0&&got[i]>=off[i]-1?1e9:got[i]);return m===1e9?600:m-f+1}
+   return{frame:function(){return f},delay:function(){return 0},quiet:function(){return quiet},left:function(){},gone:function(i){return off[i]>=0&&f>=off[i]},
+    recv:function(id,d){var i=o.ids.indexOf(id),x,j,k;if(dead||i<0)return;
+     if(d.k){take(i,d.a|0,d.b);(d.r||[]).forEach(function(r){take(r[0]|0,r[1]|0,r[2])});if(d.f>top)top=d.f;if(!i)gone(d.d)}
+     else if(d.h&&d.to===o.id){for(x=0;x<n;x++){var q=(d.b||[])[x]||[],l=[];for(j=0;j<q.length;j+=2)for(k=Math.min(q[j+1]|0,40000);k>0;k--)l.push(q[j]|0);take(x,(d.a||[])[x]|0,l)}gone(d.d);if(d.f>top)top=d.f;asked=-1e4}
+     else if(d.z&&!i)zs[d.n]=d.z},
+    tick:function(dt){if(dead)return;var t=performance.now(),a=ahead(),s=0,x,l,m;
+     if((a<=0||a<40&&top-f>90)&&t-asked>900){asked=t;o.send({w:1,to:o.ids[who++%n],a:got.map(function(g){return g+1})})}
+     quiet=a>50||top-f>90;acc=Math.min(acc+dt*(a>16?1.3:a<5?.85:1),.1);m=quiet?400:Math.floor((acc+1e-6)*60);
+     while(s<m&&ahead()>0){l=[];for(x=0;x<n;x++)l.push(off[x]>=0&&f>=off[x]?0:inp[x][f]);o.step(l);if(dead)return;f++;s++;if(!quiet)acc-=1/60;
+      if(f%120===0&&o.snap){var z=o.snap();if(zs[f]){o.fix(zs[f],z);delete zs[f]}else if(top-f<600)hist[f]=z}if(quiet&&performance.now()-t>12)break}
+     for(x in zs)if(hist[x]){o.fix(zs[x],hist[x]);zs={};hist={};break}
+     if(quiet)acc=0;idle=s?0:idle+dt;S.note(top-f>120?S.t('Catching up…','Mengejar pertandingan…'):idle>2.5?S.t('Waiting for the players…','Menunggu para pemain…'):'')},
     stop:function(){dead=1;S.note('')}}},
   /* pull phones back together if they ever differ a little */
   sync:function(list){return{snap:function(){var r=[];list().forEach(function(a){a[1].forEach(function(k){var v=a[0][k];r.push(typeof v==='number'?Math.round(v*1000)/1000:v)})});return r},

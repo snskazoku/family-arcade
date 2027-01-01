@@ -350,6 +350,14 @@ const MUSIC = (() => {
   };
 })();
 
+/** The giant's tune: lower, faster, with heavy drums. */
+const BOSS_MUSIC = (() => {
+  const bars = ['D4 . D4 F4 . D4 . G#4 . A4 . . F4 . D4 .', 'D4 . D4 F4 . A4 . C5 . A4 . . G4 . F4 .', 'A#3 . D4 F4 . A#4 . A4 . F4 . . D4 . F4 .', 'A#3 . D4 F4 . A#4 . D5 . C5 . . A#4 . A4 .',
+    'G4 . . . A#4 . D5 . F5 . . . D5 . A#4 .', 'G4 . . . A#4 . D5 . G5 . . . F5 . D5 .', 'A4 . C#5 . E5 . C#5 . G5 . . . F5 . E5 .', 'C#5 . E5 . G5 . E5 . A5 . . . A5 . . .'];
+  const melody = []; for (const b of bars) for (const k of b.split(' ')) melody.push(k === '.' ? null : noteFreq(k));
+  return { melody, chords: [[73.42, 110, 146.83], [58.27, 87.31, 116.54], [98, 146.83, 196], [55, 82.41, 110]], bass: [0, null, 0, 0, null, 0, 1, null, 0, null, 0, 0, 2, null, 1, null], taiko: [1, 0, 0, 0.5, 0, 0, 0.75, 0, 1, 0, 0.5, 0, 0.75, 0, 0.5, 0.4], rim: [0, 0, 0.5, 0, 1, 0, 0, 0.4, 0, 0, 0.5, 0, 1, 0, 0.4, 0.6] };
+})();
+
 class MusicLoop {
   constructor(sfx) {
     this.sfx = sfx;
@@ -357,12 +365,12 @@ class MusicLoop {
     this.timer = null;
     this.step = 0;
     this.next = 0;
-    this.bpm = 132;
+    this.bpm = 132; this.song = MUSIC;
     this.k = 1; this.wave = 'triangle'; this.lead = 1;
   }
   /** Per-stage flavour: tempo, transposition (semitones) and lead voice. */
   setStyle(o = {}) {
-    this.bpm = o.bpm || 132;
+    this.bpm = o.bpm || 132; this.song = o.song || MUSIC; if (this.step >= this.song.melody.length) this.step = 0;
     this.k = Math.pow(2, (o.semi || 0) / 12);
     this.wave = o.wave || 'triangle';
     this.lead = o.lead != null ? o.lead : 1;
@@ -388,18 +396,18 @@ class MusicLoop {
     while (this.next < ctx.currentTime + 0.15) {
       if (!s.muted && s.musicOn) this._play(this.step, this.next, d16);
       this.next += d16;
-      this.step = (this.step + 1) % MUSIC.melody.length;
+      this.step = (this.step + 1) % this.song.melody.length;
     }
   }
   _play(step, at, d16) {
     const s = this.sfx, bus = s.musicBus, i = step % 16;
-    const chord = MUSIC.chords[Math.floor(step / 32) % 4];
-    if (MUSIC.taiko[i]) s.tone({ at, type: 'sine', f0: 92, f1: 44, attack: 0.002, decay: 0.24, vol: 0.6 * MUSIC.taiko[i], dest: bus });
-    if (MUSIC.rim[i]) s.noise({ at, filter: 'bandpass', f0: 1900, q: 4, decay: 0.05, vol: 0.2 * MUSIC.rim[i], dest: bus });
+    const chord = this.song.chords[Math.floor(step / 32) % 4];
+    if (this.song.taiko[i]) s.tone({ at, type: 'sine', f0: 92, f1: 44, attack: 0.002, decay: 0.24, vol: 0.6 * this.song.taiko[i], dest: bus });
+    if (this.song.rim[i]) s.noise({ at, filter: 'bandpass', f0: 1900, q: 4, decay: 0.05, vol: 0.2 * this.song.rim[i], dest: bus });
     if (i % 2 === 1) s.noise({ at, filter: 'highpass', f0: 7500, q: 0.7, decay: 0.03, vol: 0.05, dest: bus });
-    const bn = MUSIC.bass[i];
+    const bn = this.song.bass[i];
     if (bn !== null) s.tone({ at, type: 'triangle', f0: chord[bn] * this.k, attack: 0.006, decay: d16 * 1.9, vol: 0.34, dest: bus });
-    const m = MUSIC.melody[step] && MUSIC.melody[step] * this.k;
+    const m = this.song.melody[step] && this.song.melody[step] * this.k;
     if (m) {
       s.tone({ at, type: this.wave, f0: m, f1: m * 0.995, attack: 0.002, decay: 0.34, vol: 0.15 * this.lead, dest: bus });
       s.tone({ at, type: 'sine', f0: m * 2, attack: 0.002, decay: 0.12, vol: 0.05, dest: bus });
@@ -1335,7 +1343,7 @@ class TouchControls {
   /** Called every frame: show the pads only while a match is being played. */
   sync() {
     const g = this.game;
-    const show = this.active && (g.phase === 'intro' || g.phase === 'fight' || g.phase === 'roundEnd') && !g.paused;
+    const show = this.active && !g.watching && (g.phase === 'intro' || g.phase === 'fight' || g.phase === 'roundEnd') && !g.paused;
     const v2 = g.mode === 'versus';
     if (show !== this.shown || v2 !== this.v2) {
       this.shown = show; this.v2 = v2;
@@ -6214,6 +6222,7 @@ class HUD {
   }
 
   draw(ctx) {
+    if (this.game.boss) { this.drawBoss(ctx); return; }
     if (this.n > 2) { this.drawBrawl(ctx); return; }
     const g = this.game, F = g.all, fr = g.frame;
     const BW = 372, BH = 24, BY = 26;
@@ -6556,6 +6565,7 @@ class Game {
   /* ================= title, help & menus ================= */
 
   enterTitle() {
+    this.leaveBoss();
     this.phase = 'title'; this.phaseTime = 0; this.paused = false;
     this.projectiles = []; this.particles = []; this.banner = null;
     const a = pick(ROSTER); let b = pick(ROSTER);
@@ -6571,7 +6581,7 @@ class Game {
   }
 
   titleItems() {
-    return [{ id: 'cpu', label: '1P  VS  CPU' }, { id: 'versus', label: '2P  LOCAL VERSUS' }, { id: 'help', label: 'HOW TO PLAY' }];
+    return [{ id: 'cpu', label: '1P  VS  CPU' }, { id: 'boss', label: 'BOSS BATTLE' }, { id: 'versus', label: '2P  LOCAL VERSUS' }, { id: 'help', label: 'HOW TO PLAY' }];
   }
 
   updateTitleFighters() {
@@ -6586,7 +6596,7 @@ class Game {
     const I = this.input, items = this.titleItems();
     if (I.any(NAV.up)) { this.menuIndex = (this.menuIndex + items.length - 1) % items.length; this.sfx.select(); }
     if (I.any(NAV.down)) { this.menuIndex = (this.menuIndex + 1) % items.length; this.sfx.select(); }
-    if (items[this.menuIndex].id === 'cpu') {
+    if (items[this.menuIndex].id === 'cpu' || items[this.menuIndex].id === 'boss') {
       if (I.any(NAV.left)) this.changeDifficulty(-1);
       if (I.any(NAV.right)) this.changeDifficulty(1);
     }
@@ -6709,6 +6719,7 @@ class Game {
 
   startMatch() {
     const s = this.sel, mode = this.mode;
+    if (mode === 'boss') { this.startBoss(); return; }
     this.setFighters(CHARACTERS[s.pick[0]], CHARACTERS[s.pick[1]]);
     this.setStage(STAGE_BY_ID[s.stageId]);
     if (mode === 'cpu') {
@@ -6962,12 +6973,12 @@ class Game {
     this.hitFX(cx, cy, dir, data, a);
     const big = data.power !== 'light', sp = data.power === 'special';
     this.spawn(new DamageNumber(cx + rand(-10, 10), cy - 30, dmg, {
-      size: sp ? 38 : big ? 30 : 24,
+      size: (sp ? 38 : big ? 30 : 24) * (this.boss && a !== this.me && d.boss ? 0.62 : 1),
       fill: sp ? ['#ffffff', a.def.fx.aura] : big ? ['#fff7c0', '#ffb21f'] : ['#ffffff', '#ffe066'],
     }));
     this.sfx.hit(data.power);
     const call = !proj && (a.state === ST.LIGHT || a.state === ST.HEAVY || a.state === ST.SPECIAL) && CHAIN_CALLOUTS[a.chainPath];
-    if (call && (!a.move.hits || a.hitsLanded === 1)) {
+    if (call && (!a.move.hits || a.hitsLanded === 1) && (!this.boss || a === this.me)) {
       this.spawn(new DamageNumber(a.x + a.facing * 30, a.y - 205, call, { size: 26, vy: -1.6, life: 70, fill: ['#ffffff', a.def.fx.aura] }));
     }
     if (d.hp - dmg <= 0) { d.hp = 0; d.ko(dir); this.onKO(d); }
@@ -7253,15 +7264,17 @@ class Game {
     ctx.translate(this.shakeX, this.shakeY);
     this.arena.draw(ctx, this.camX, this.frame);
     this.drawAmbient(ctx, false);
-    if (this.freeze > 0 && this.freezeOwner) this.drawFreezeOverlay(ctx);
+    if (this.freeze > 0 && this.freezeOwner && !this.boss) this.drawFreezeOverlay(ctx);
     if (world) {
       ctx.save();
       ctx.translate(-this.camX, 0);
+      if (this.boss) this.boss.drawBack(ctx);
       this.drawShadows(ctx);
       this.drawParticles(ctx, 'back');
       if (this.freeze > 0 && this.freezeOwner) this.drawAura(ctx, this.freezeOwner);
       for (const f of this.drawOrder()) f.draw(ctx);
       for (const pr of this.projectiles) pr.draw(ctx, this.frame);
+      if (this.boss) this.boss.drawFront(ctx);
       if (this.F && this.phase !== 'title') this.drawTags(ctx);
       this.drawParticles(ctx, 'front');
       if (this.debug && this.phase !== 'title' && this.phase !== 'help') this.drawDebug(ctx);
@@ -7279,7 +7292,7 @@ class Game {
     } else {
       this.hud.draw(ctx);
       this.drawBanner(ctx);
-      if (this.phase === 'matchEnd') { if (this.F) this.drawNetEnd(ctx); else this.drawMatchEnd(ctx); }
+      if (this.phase === 'matchEnd') { if (this.boss) this.drawBossEnd(ctx); else if (this.F) this.drawNetEnd(ctx); else this.drawMatchEnd(ctx); }
       if (this.paused) this.drawPause(ctx);
     }
     if (this.debug) this.drawDebugHUD(ctx);
@@ -7317,7 +7330,7 @@ class Game {
 
   drawShadows(ctx) {
     for (const f of this.all) {
-      if (f.out && !this.roundOver && f.stateTime > 100) continue;
+      if (f.out && !this.roundOver && !this.boss && f.stateTime > 100) continue;
       const hgt = GROUND_Y - f.y, s = clamp(1 - hgt / 320, 0.35, 1);
       const lying = f.state === ST.KO || (f.state === ST.HITSTUN && (f.phase === 'down' || f.phase === 'getup'));
       ctx.fillStyle = `rgba(27,31,59,${(0.22 * s + 0.05).toFixed(3)})`;
@@ -7412,22 +7425,22 @@ class Game {
     // subtitle ribbon
     ctx.save();
     ctx.translate(x, y + 40);
-    const rw = 320, rh = 32;
+    const rw = 420, rh = 32;
     ctx.beginPath();
     ctx.moveTo(-rw / 2 - 22, -rh / 2); ctx.lineTo(rw / 2 + 22, -rh / 2); ctx.lineTo(rw / 2 + 8, 0); ctx.lineTo(rw / 2 + 22, rh / 2);
     ctx.lineTo(-rw / 2 - 22, rh / 2); ctx.lineTo(-rw / 2 - 8, 0); ctx.closePath();
     ctx.fillStyle = OUTLINE; ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
-    drawText(ctx, '8 FIGHTERS  ·  7 STAGES', 0, 8, { size: 20, fill: ['#ffffff', '#ffe58a'], stroke: null });
+    drawText(ctx, '8 FIGHTERS  ·  7 STAGES  ·  1 GIANT', 0, 8, { size: 20, fill: ['#ffffff', '#ffe58a'], stroke: null });
     ctx.restore();
   }
 
   /** Pill-shaped menu buttons, stacked vertically or laid out in a row. */
-  drawMenuItems(ctx, menu, items, sel, y0, w, row = false) {
+  drawMenuItems(ctx, menu, items, sel, y0, w, row = false, step = 58) {
     items.forEach((it, i) => {
       const h = 46, on = i === sel;
       const x = row ? W / 2 - (items.length * (w + 24) - 24) / 2 + i * (w + 24) : W / 2 - w / 2;
-      const y = row ? y0 : y0 + i * 58, mx = x + w / 2;
+      const y = row ? y0 : y0 + i * step, mx = x + w / 2;
       const pulse = on ? 1 + Math.sin(this.frame * 0.15) * 0.015 : 1;
       ctx.save();
       ctx.translate(mx, y + h / 2); ctx.scale(pulse, pulse); ctx.translate(-mx, -(y + h / 2));
@@ -7446,7 +7459,7 @@ class Game {
         ctx.beginPath(); ctx.moveTo(ax, y + h / 2 - 11); ctx.lineTo(ax + 15, y + h / 2); ctx.lineTo(ax, y + h / 2 + 11); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
-      const hasDiff = it.id === 'cpu';
+      const hasDiff = it.id === 'cpu' || it.id === 'boss';
       drawText(ctx, it.label, mx - (hasDiff ? 62 : 0), y + 31, { size: 21, fill: on ? OUTLINE : '#2b3a6b', stroke: on ? '#fff7cf' : '#ffffff', lw: 4 });
       this.menuRects.push({ menu, kind: 'item', i, x, y, w, h });
       if (hasDiff) {
@@ -7479,7 +7492,7 @@ class Game {
       drawText(ctx, f.def.title, sx, y + 17, { size: 11, italic: false, fill: '#ffffff', stroke: null });
     }
     if (this.phase === 'title') {
-      this.drawMenuItems(ctx, 'title', this.titleItems(), this.menuIndex, 232, 380);
+      this.drawMenuItems(ctx, 'title', this.titleItems(), this.menuIndex, 198, 380, false, 53);
       const blink = (this.frame >> 5) % 2 === 0;
       drawText(ctx, this.touchMode ? 'Tap a mode to start  ·  tap ◀ ▶ to change CPU difficulty' : 'I/K or ↑/↓ choose  ·  J/L or ←/→ CPU difficulty  ·  A / Z / ENTER to start', W / 2, 432, { size: 13, italic: false, fill: blink ? '#ffffff' : '#e6f4ff', lw: 4 });
       drawText(ctx, 'M mute  ·  N music  ·  H hitbox debug  ·  P / Esc pause', W / 2, 452, { size: 12, italic: false, fill: '#ffffff', lw: 4 });
@@ -7633,9 +7646,9 @@ const CELL = 88, CELL_GAP = 10;
 Object.assign(Game.prototype, {
   enterSelect(mode, keep) {
     const s = this.sel;
-    this.mode = mode;
+    this.leaveBoss(); this.mode = mode;
     const idx = (id) => Math.max(0, ROSTER.findIndex((d) => d.id === id));
-    s.cursor = keep ? [idx(s.pick[0]), idx(s.pick[1])] : [0, mode === 'cpu' ? SELECT_RANDOM : 1];
+    s.cursor = keep ? [idx(s.pick[0]), idx(s.pick[1])] : [0, mode !== 'versus' ? SELECT_RANDOM : 1];
     s.locked = [false, false]; s.readyT = 0; s.t = 0; s.roulette = null; s.flash = [0, 0];
     this.phase = 'select'; this.phaseTime = 0; this.paused = false;
     this.projectiles = []; this.particles = []; this.banner = null;
@@ -7718,7 +7731,7 @@ Object.assign(Game.prototype, {
   selectBack(side) {
     const s = this.sel;
     this.sfx.select();
-    if (this.mode === 'cpu') {
+    if (this.mode !== 'versus') {
       if (s.locked[1]) s.locked[1] = false;
       else if (s.locked[0]) s.locked[0] = false;
       else this.enterTitle();
@@ -7851,8 +7864,8 @@ Object.assign(Game.prototype, {
     this.drawBackButton(ctx);
     const both = s.locked[0] && s.locked[1];
     const sub = both ? 'GET READY!' : this.mode === 'versus' ? '2P  LOCAL  VERSUS'
-      : s.locked[0] ? 'NOW PICK THE CPU’S FIGHTER' : '1P  VS  CPU  ·  ' + AI_LEVELS[this.difficulty].name;
-    drawText(ctx, sub, W / 2, 88, { size: 16, fill: both || (this.mode === 'cpu' && s.locked[0]) ? '#ffe58a' : '#ffffff', lw: 4 });
+      : s.locked[0] ? (this.mode === 'boss' ? 'NOW PICK YOUR COMPUTER FRIEND' : 'NOW PICK THE CPU’S FIGHTER') : (this.mode === 'boss' ? 'BOSS BATTLE  ·  ' : '1P  VS  CPU  ·  ') + AI_LEVELS[this.difficulty].name;
+    drawText(ctx, sub, W / 2, 88, { size: 16, fill: both || (this.mode !== 'versus' && s.locked[0]) ? '#ffe58a' : '#ffffff', lw: 4 });
     for (let side = 0; side < 2; side++) this.drawSelectSide(ctx, side);
     this.drawSelectGrid(ctx);
     const hint = this.touchMode ? 'Tap a fighter to see them  ·  tap again to pick  ·  ◀ BACK to undo'
@@ -7871,7 +7884,7 @@ Object.assign(Game.prototype, {
 
   drawSelectSide(ctx, side) {
     const s = this.sel, def = this.shownDef(side), cx = side === 0 ? 182 : W - 182, baseY = 400;
-    const waiting = this.mode === 'cpu' && side === 1 && !s.locked[0];
+    const waiting = this.mode !== 'versus' && side === 1 && !s.locked[0];
     const col = SIDE_COLORS[side];
     ctx.fillStyle = 'rgba(8,10,32,0.5)';
     ctx.beginPath(); ctx.ellipse(cx, baseY + 3, 98, 17, 0, 0, TAU); ctx.fill();
@@ -7901,10 +7914,10 @@ Object.assign(Game.prototype, {
     roundRectPath(ctx, px, py + 4, pw, ph, 16); ctx.fillStyle = 'rgba(5,8,26,0.4)'; ctx.fill();
     roundRectPath(ctx, px, py, pw, ph, 16); ctx.fillStyle = 'rgba(14,18,46,0.9)'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
-    const tag = side === 0 ? '1P' : this.mode === 'cpu' ? 'CPU' : '2P';
+    const tag = side === 0 ? '1P' : this.mode !== 'versus' ? (this.mode === 'boss' ? 'FRIEND' : 'CPU') : '2P';
     const tx = side === 0 ? px + 14 : px + pw - 14 - 58;
-    roundRectPath(ctx, tx, py - 13, 58, 24, 12); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUTLINE; ctx.stroke();
-    drawText(ctx, tag, tx + 29, py + 5, { size: 15, fill: '#ffffff', lw: 4 });
+    roundRectPath(ctx, tx - (tag === 'FRIEND' ? 22 : 0), py - 13, tag === 'FRIEND' ? 80 : 58, 24, 12); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUTLINE; ctx.stroke();
+    drawText(ctx, tag, tx + (tag === 'FRIEND' ? 18 : 29), py + 5, { size: 15, fill: '#ffffff', lw: 4 });
     if (def) {
       drawText(ctx, def.name, cx, py + 38, { size: 30, fill: ['#ffffff', def.fx.ring], lw: 6 });
       drawText(ctx, def.title + '  ·  ' + def.moves.special.name, cx, py + 57, { size: 11.5, italic: false, fill: '#e6eeff', stroke: null });
@@ -7942,9 +7955,9 @@ Object.assign(Game.prototype, {
       this.drawCell(ctx, i, x, y);
       this.menuRects.push({ menu: 'chars', kind: 'cell', i, x, y, w: CELL, h: CELL });
     }
-    const same = s.cursor[0] === s.cursor[1] && !(this.mode === 'cpu' && !s.locked[0]);
+    const same = s.cursor[0] === s.cursor[1] && !(this.mode !== 'versus' && !s.locked[0]);
     for (let side = 0; side < 2; side++) {
-      if (this.mode === 'cpu' && side === 1 && !s.locked[0]) continue;
+      if (this.mode !== 'versus' && side === 1 && !s.locked[0]) continue;
       const [x, y] = pos(s.cursor[side]), col = SIDE_COLORS[side];
       const inset = same && side === 1 ? 6 : 0, pulse = s.locked[side] ? 0 : (Math.sin(this.frame * 0.25) + 1) * 1.5;
       ctx.save();
@@ -7952,7 +7965,7 @@ Object.assign(Game.prototype, {
       ctx.lineWidth = 7; ctx.strokeStyle = OUTLINE; ctx.stroke();
       ctx.lineWidth = 4.5; ctx.strokeStyle = s.locked[side] ? '#ffd23f' : col; ctx.stroke();
       ctx.restore();
-      const tag = side === 0 ? '1P' : this.mode === 'cpu' ? 'CPU' : '2P', tw = tag.length > 2 ? 40 : 30;
+      const tag = side === 0 ? '1P' : this.mode !== 'versus' ? (this.mode === 'boss' ? 'FRIEND' : 'CPU') : '2P', tw = tag.length > 3 ? 62 : tag.length > 2 ? 40 : 30;
       const tx = side === 0 ? x - 10 : x + CELL + 10 - tw, ty = side === 0 ? y - 16 : y + CELL - 4;
       roundRectPath(ctx, tx, ty, tw, 20, 10); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUTLINE; ctx.stroke();
       drawText(ctx, tag, tx + tw / 2, ty + 15, { size: 12, fill: '#ffffff', lw: 3 });
@@ -7997,7 +8010,7 @@ Object.assign(Game.prototype, {
     drawText(ctx, 'SELECT STAGE', W / 2, 58, { size: 38, fill: ['#ffffff', '#ffe58a', '#ffb21f'], lw: 8, depth: 5 });
     const a = CHARACTERS[s.pick[0]], b = CHARACTERS[s.pick[1]];
     drawText(ctx, a.name, W / 2 - 34, 90, { size: 18, align: 'right', fill: ['#ffffff', a.fx.ring], lw: 5 });
-    drawText(ctx, 'VS', W / 2, 90, { size: 18, fill: ['#fff9c4', '#ffd23f'], lw: 5 });
+    drawText(ctx, this.mode === 'boss' ? '&' : 'VS', W / 2, 90, { size: 18, fill: ['#fff9c4', '#ffd23f'], lw: 5 });
     drawText(ctx, b.name, W / 2 + 34, 90, { size: 18, align: 'left', fill: ['#ffffff', b.fx.ring], lw: 5 });
     const bot = ctx.createLinearGradient(0, 350, 0, H);
     bot.addColorStop(0, 'rgba(10,14,38,0)'); bot.addColorStop(0.32, 'rgba(10,14,38,0.82)'); bot.addColorStop(1, 'rgba(10,14,38,0.94)');
@@ -8138,8 +8151,8 @@ Object.assign(Game.prototype, {
   /** Start an online match for 2 to 4 fighters. o: {defs, team, tags, me, need, teams, stage} */
   setupNet(o) {
     const n = o.defs.length;
-    for (const k in BRAWL) delete this[k];
-    if (n > 2) Object.assign(this, BRAWL);
+    this.leaveBoss(); for (const k in BRAWL) delete this[k];
+    if (o.boss) { Object.assign(this, BRAWL, BOSSFIGHT); this.bossLevel = o.boss - 1; } else if (n > 2) Object.assign(this, BRAWL);
     this.teams = !!o.teams; this.need = o.need;
     this.F = o.defs.map((d, k) => {
       const twin = d.id !== 'me' ? o.defs.slice(0, k).filter((x) => x.id === d.id).length : 0;   // the same fighter twice: other colours
@@ -8147,20 +8160,31 @@ Object.assign(Game.prototype, {
       f.team = o.team[k]; f.tag = o.tags[k].toUpperCase(); f.color = NAME_COLORS[k]; f.kos = 0; f.dealt = 0; f.out = false; return f;
     });
     this.p1 = this.F[0]; this.p2 = this.F[1]; this.me = this.F[o.me];
-    if (n === 2) { this.p1.opponent = this.p2; this.p2.opponent = this.p1; }
-    this.mode = 'net'; this.arena = null; this.setStage(o.stage); this.hud = new HUD(this);
+    if (n === 2 && !o.boss) { this.p1.opponent = this.p2; this.p2.opponent = this.p1; }
+    this.mode = 'net'; this.arena = null; this.setStage(o.stage); this.hud = new HUD(this); if (o.boss) this.sfx.music.setStyle({ bpm: 148, song: BOSS_MUSIC });
     this.wins = o.team.map((t) => t).reduce((w, t) => { w[t] = 0; return w; }, []); this.round = 1; this.banner = null;
     this.flashAlpha = 0; this.shakeMag = 0; this.slowAcc = 0;
     this.startRound(); this.prevCamX = this.camX;
   },
-  clearNet() { for (const k in BRAWL) delete this[k]; this.F = this.me = null; this.need = ROUNDS_TO_WIN; this.teams = false; this.hud = new HUD(this); },
+  /** Take the giant out of the arena again. */
+  leaveBoss() { if (!this.boss) return; for (const k in BOSSFIGHT) delete this[k]; for (const k in BRAWL) delete this[k]; this.boss = this.F = this.me = null; this.teams = false; this.need = ROUNDS_TO_WIN; this.hud = new HUD(this); this.sfx.music.setStyle(this.arena.stage.music); },
+  /** One player and a computer friend on this device. */
+  startBoss() {
+    const s = this.sel, a = CHARACTERS[s.pick[0]], b = CHARACTERS[s.pick[1]];
+    this.setupNet({ defs: [a, b], team: [0, 0], tags: [a.name, a === b ? b.name + ' 2' : b.name], me: 0, need: 1, boss: this.difficulty + 1, stage: STAGE_BY_ID[s.stageId] }); this.mode = 'boss';
+    this.F[0].controller = new KeyboardController(this.input, KEYMAP_SOLO); this.F[1].controller = new BossAlly(this, this.F[1], 1);
+  },
+  clearNet() { this.leaveBoss(); for (const k in BRAWL) delete this[k]; this.F = this.me = null; this.need = ROUNDS_TO_WIN; this.teams = false; this.hud = new HUD(this); },
 
   /** Player names over the fighters; your own has an arrow. */
   drawTags(ctx) {
-    for (const f of this.F) {
+    const put = [];
+    for (const f of this.F.slice().sort((a, b) => (a === this.me) - (b === this.me) || a.x - b.x)) {
       if (f.out && f.stateTime > 60) continue;
       const col = this.teams ? [['#2f7bff', '#0f9bbd'], ['#ff4757', '#d97800']][f.team][this.F.filter((o) => o.team === f.team).indexOf(f)] : f.color;
-      ctx.font = font(15, false, 800); const w = ctx.measureText(f.tag).width + 18, x = f.x, y = Math.min(f.y - 186, GROUND_Y - 186 + (f.y - GROUND_Y) * 0.8);
+      ctx.font = font(15, false, 800); const w = ctx.measureText(f.tag).width + 18, x = f.x; let y = Math.min(f.y - 186, GROUND_Y - 186 + (f.y - GROUND_Y) * 0.8);
+      for (let k = 0; k < 4 && put.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 - 4 && Math.abs(p.y - y) < 22); k++) y -= 23;
+      put.push({ x, y, w });
       roundRectPath(ctx, x - w / 2, y - 12, w, 22, 11); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = f === this.me ? 3.4 : 2; ctx.strokeStyle = f === this.me ? '#ffe14d' : OUTLINE; ctx.stroke();
       if (f === this.me) { const by = y + 13 + Math.sin(this.frame * 0.15) * 2; ctx.beginPath(); ctx.moveTo(x - 8, by); ctx.lineTo(x + 8, by); ctx.lineTo(x, by + 9); ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUTLINE; ctx.stroke(); }
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffffff'; ctx.fillText(f.tag, x, y + 4.5);
@@ -8198,8 +8222,718 @@ HUD.prototype.drawBrawl = function (ctx) {
     if (f.out) drawText(ctx, 'K.O.', x + PW / 2 + 22, y + 40, { size: 27, fill: ['#ffe3ea', '#ff6b8a', '#d81b3c'], lw: 6 });
   });
   this._drawTimer(ctx);
-  this._drawCombo(ctx, g.me.side);
+  if (g.me) this._drawCombo(ctx, g.me.side);
 };
+
+/* ---------------------------------------------------------------------
+ * 12d. BOSS BATTLE — one to four fighters together against BATURAKSA
+ *      (batu = stone, raksasa = giant): a mossy stone giant who climbs
+ *      out of the arena floor. Hit his fists while they are on the
+ *      ground; hurt them enough and he gets dizzy and drops his head.
+ *      Fallen friends get up again when someone stays beside them.
+ * ------------------------------------------------------------------- */
+const BOSS = { X: STAGE_W / 2, CAM: (STAGE_W - W) / 2, BASE: 444, SECONDS: 210, name: 'BATURAKSA', title: 'THE STONE GIANT' };
+BOSS.L = BOSS.CAM + 46; BOSS.R = BOSS.CAM + W - 46;
+const BOSS_GLOW = ['#3cf0a0', '#ffc13d', '#ff5f45'];
+
+/** The giant's body parts are painted once and then moved around as pictures, which keeps phones fast. */
+const BossArt = (() => {
+  const C = { s0: '#c3cedb', s1: '#98a7bb', s2: '#74849b', s3: '#56647c', moss: '#6cc063', mossD: '#3f9150', mossH: '#b4ea97', wood: '#9a6a42', woodD: '#6f4728' };
+  const poly = (g, pts, r) => {
+    const n = pts.length; g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n], d1 = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, d2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, k = Math.min(b[2] != null ? b[2] : r, d1 / 2, d2 / 2);
+      const x = b[0] + ((a[0] - b[0]) / d1) * k, y = b[1] + ((a[1] - b[1]) / d1) * k;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      g.quadraticCurveTo(b[0], b[1], b[0] + ((c[0] - b[0]) / d2) * k, b[1] + ((c[1] - b[1]) / d2) * k);
+    }
+    g.closePath();
+  };
+  const shift = (pts, x, y) => pts.map((p) => [p[0] + x, p[1] + y, p[2]]);
+  /** One boulder: light from the upper left, a shadow along the lower right, a bold outline. */
+  const stone = (g, pts, o = {}) => {
+    const r = o.r != null ? o.r : 18, d = o.d || 10;
+    g.save(); poly(g, pts, r); g.clip();
+    g.fillStyle = o.sh || C.s2; g.fillRect(-900, -900, 1800, 1800);
+    poly(g, shift(pts, -d, -d * 1.15), r); g.clip(); g.fillStyle = o.hi || C.s0; g.fillRect(-900, -900, 1800, 1800);
+    poly(g, shift(pts, d * 0.5, d * 0.55), r); g.clip(); g.fillStyle = o.base || C.s1; g.fillRect(-900, -900, 1800, 1800);
+    g.restore();
+    if (o.marks) { g.save(); poly(g, pts, r); g.clip(); o.marks(g); g.restore(); }
+    poly(g, pts, r); g.lineWidth = o.lw || 5; g.lineJoin = 'round'; g.strokeStyle = OUTLINE; g.stroke();
+  };
+  const crack = (g, list, w = 3, col = C.s3) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = w; for (const l of list) { g.beginPath(); l.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); } };
+  const chip = (g, list, col = C.s0) => { g.fillStyle = col; for (const [x, y, s] of list) { g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s * 0.2, y - s * 0.8); g.lineTo(x + s, y - s * 0.1); g.lineTo(x + s * 0.3, y + s * 0.7); g.closePath(); g.fill(); } };
+  const moss = (g, list) => {
+    g.fillStyle = OUTLINE; for (const [x, y, r] of list) { g.beginPath(); g.arc(x, y, r + 2.6, 0, TAU); g.fill(); }
+    g.fillStyle = C.mossD; for (const [x, y, r] of list) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    g.fillStyle = C.moss; for (const [x, y, r] of list) { g.beginPath(); g.arc(x - r * 0.1, y - r * 0.2, r * 0.84, 0, TAU); g.fill(); }
+    g.fillStyle = C.mossH; for (const [x, y, r] of list) { g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.48, r * 0.34, r * 0.18, -0.5, 0, TAU); g.fill(); }
+  };
+  const crystal = (g, x, y, w, h, a) => {
+    g.save(); g.translate(x, y); g.rotate(a);
+    const p = [[-w / 2, 4], [-w / 2, -h * 0.66], [0, -h], [w / 2, -h * 0.66], [w / 2, 4]], t = (l, c) => { g.beginPath(); l.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fillStyle = c; g.fill(); };
+    t(p, '#2fd08a'); t([p[0], p[1], p[2], [-w * 0.1, -h * 0.6], [-w * 0.1, 4]], '#9dffd2'); t([p[2], p[3], p[4], [w * 0.16, 4], [w * 0.16, -h * 0.6]], '#149563');
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(-w * 0.34, -h * 0.55, w * 0.1, h * 0.34);
+    g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = OUTLINE; g.stroke(); g.restore();
+  };
+  /** Carved lines that glow in the colour of his mood (drawn live on top of the picture). */
+  const RUNES = {
+    torso: [[[-62, -104], [-86, -120], [-86, -146], [-62, -156], [-48, -140], [-62, -130]], [[62, -104], [86, -120], [86, -146], [62, -156], [48, -140], [62, -130]], [[-40, -50], [0, -38], [40, -50]], [[-34, -24], [0, -14], [34, -24]]],
+    fore: [[[-30, 62], [-10, 74], [10, 62], [30, 74]], [[-32, 84], [-10, 96], [10, 84], [32, 96]]],
+  };
+  const PAINT_PARTS = {
+    torso: [-226, -262, 452, 300, (g) => {
+      stone(g, [[-136, 40], [-162, -44], [-206, -122], [-186, -198], [-112, -236], [0, -246], [112, -236], [186, -198], [206, -122], [162, -44], [136, 40]], { r: 34, d: 16, lw: 6, marks: (q) => { crack(q, [[[-150, -30], [-116, -44], [-104, -24]], [[138, -66], [112, -52], [118, -28]], [[-196, -150], [-168, -140], [-160, -116]], [[30, -232], [40, -212], [28, -198]]], 4); chip(q, [[-128, 6, 9], [122, 2, 11], [-176, -96, 8], [160, -150, 9]]); } });
+      stone(g, [[-170, -176], [-96, -206], [-24, -196], [-16, -104], [-74, -78], [-150, -102]], { r: 24, d: 11 });
+      stone(g, [[170, -176], [96, -206], [24, -196], [16, -104], [74, -78], [150, -102]], { r: 24, d: 11 });
+      stone(g, [[-78, -64], [0, -52], [78, -64], [70, -34], [0, -22], [-70, -34]], { r: 12, d: 7, lw: 4.5 });
+      stone(g, [[-68, -27], [0, -15], [68, -27], [60, 9], [0, 19], [-60, 9]], { r: 12, d: 7, lw: 4.5 });
+      moss(g, [[-178, -204, 20], [-150, -222, 24], [-120, -234, 20], [-188, -178, 14], [150, -224, 22], [178, -206, 18], [122, -236, 16], [-58, -236, 13], [-82, -240, 12], [134, 22, 15], [116, 32, 12], [-132, 30, 13]]);
+    }],
+    core: [-36, -40, 72, 80, (g) => {
+      stone(g, [[-30, 0], [0, -35], [30, 0], [0, 35]], { r: 8, d: 5, base: '#4a5770', hi: '#7888a0', sh: '#36425a', lw: 4.5 });
+    }],
+    shoulder: [-92, -116, 184, 196, (g) => {
+      crystal(g, 30, -52, 24, 54, 0.42); crystal(g, 6, -58, 28, 50, 0.1); crystal(g, 48, -36, 18, 40, 0.85);
+      stone(g, [[-62, 38], [-76, -14], [-44, -60], [18, -70], [66, -36], [76, 20], [44, 66], [-22, 70]], { r: 30, d: 13, marks: (q) => { crack(q, [[[30, 60], [22, 34], [40, 18]], [[-64, 4], [-44, 12], [-40, 30]]], 3.5); chip(q, [[46, -2, 8], [-14, 48, 7]]); } });
+      moss(g, [[-46, -50, 18], [-20, -64, 20], [8, -66, 15], [-64, -28, 13], [32, -56, 11]]);
+    }],
+    upper: [-54, -20, 108, 180, (g) => {
+      stone(g, [[-38, -6], [30, -10], [44, 34], [36, 84], [-34, 88], [-46, 40]], { r: 22, d: 9 });
+      stone(g, [[-36, 72], [34, 70], [42, 108], [30, 144], [-28, 146], [-42, 110]], { r: 20, d: 9, marks: (q) => crack(q, [[[-10, 146], [-4, 126], [8, 118]]], 3) });
+    }],
+    fore: [-64, -36, 128, 206, (g) => {
+      stone(g, [[-36, -24], [34, -26], [46, 30], [56, 112], [46, 150], [-48, 152], [-56, 112], [-46, 32]], { r: 20, d: 11, marks: (q) => { q.fillStyle = C.s3; q.fillRect(-80, 48, 160, 62); q.fillStyle = C.s2; q.fillRect(-80, 52, 160, 54); chip(q, [[-20, 8, 8], [26, 134, 8]]); crack(q, [[[22, -24], [14, 0], [24, 18]]], 3); } });
+    }],
+    fist: [-84, -136, 168, 146, (g) => {
+      stone(g, [[-58, -124], [44, -128], [68, -84], [66, -32], [-64, -30], [-70, -84]], { r: 22, d: 12, marks: (q) => { crack(q, [[[10, -126], [4, -104], [18, -90], [12, -74]]], 3.5); chip(q, [[-36, -98, 9], [44, -66, 8]]); } });
+      for (const [x, w] of [[-52, 32], [-18, 33], [16, 33], [49, 31]]) stone(g, [[x - w / 2, -52], [x + w / 2, -54], [x + w / 2 + 1, -6], [x - w / 2 - 1, -4]], { r: 11, d: 6, lw: 4.5 });
+      stone(g, [[-76, -76], [-48, -82], [-38, -48], [-56, -24], [-80, -38]], { r: 14, d: 7, lw: 4.5 });
+      moss(g, [[30, -124, 13], [50, -112, 11], [12, -128, 9]]);
+    }],
+    head: [-122, -112, 244, 196, (g) => {
+      crystal(g, 66, -62, 22, 40, 0.5); crystal(g, -70, -58, 18, 34, -0.55);
+      stone(g, [[-98, 40], [-108, -18], [-82, -66], [-32, -84], [34, -84], [84, -66], [108, -16], [98, 40], [60, 66], [-60, 66]], { r: 32, d: 14, lw: 6, marks: (q) => { crack(q, [[[62, -80], [56, -58], [72, -44]], [[-100, 16], [-78, 20], [-70, 38]]], 4); chip(q, [[82, 22, 9], [-52, -58, 8]]); } });
+      g.fillStyle = '#27304a'; for (const s of [-1, 1]) { poly(g, [[s * 14, -20], [s * 70, -28], [s * 80, 4], [s * 64, 26], [s * 20, 24]], 14); g.fill(); g.lineWidth = 4; g.strokeStyle = OUTLINE; g.stroke(); }
+      stone(g, [[-15, -8], [15, -8], [22, 34], [0, 44], [-22, 34]], { r: 10, d: 6, lw: 4.5 });
+      moss(g, [[-36, -84, 17], [-10, -90, 18], [18, -88, 15], [-62, -72, 15], [44, -82, 11], [-84, -56, 12], [96, 36, 11]]);
+    }],
+    jaw: [-90, -22, 180, 90, (g) => {
+      stone(g, [[-78, -8], [78, -8], [82, 26], [52, 58], [-52, 58], [-82, 26]], { r: 22, d: 10, lw: 5.5, marks: (q) => crack(q, [[[20, 58], [14, 40], [26, 30]]], 3) });
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 58, 2); g.quadraticCurveTo(s * 62, -18, s * 48, -18); g.quadraticCurveTo(s * 36, -12, s * 36, 4); g.closePath(); g.fillStyle = '#f6f1de'; g.fill(); g.lineWidth = 4; g.strokeStyle = OUTLINE; g.stroke(); }
+    }],
+    brow: [-52, -22, 104, 44, (g) => { stone(g, [[-44, -10], [38, -16], [46, 6], [-40, 14]], { r: 9, d: 6, lw: 4.5 }); }],
+    tree: [-46, -92, 92, 98, (g) => {
+      g.beginPath(); g.moveTo(-7, 4); g.quadraticCurveTo(-3, -24, -9, -44); g.lineTo(5, -46); g.quadraticCurveTo(4, -22, 9, 4); g.closePath(); g.fillStyle = C.wood; g.fill(); g.lineWidth = 3.5; g.strokeStyle = OUTLINE; g.stroke();
+      moss(g, [[-20, -52, 17], [14, -56, 18], [-4, -70, 18], [-2, -48, 13]]);
+      g.fillStyle = '#ff8fb5'; for (const [x, y] of [[-20, -62], [10, -74], [22, -52], [-6, -52]]) { g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); g.lineWidth = 2; g.strokeStyle = OUTLINE; g.stroke(); }
+    }],
+    rubble: [-260, -52, 520, 90, (g) => {
+      g.fillStyle = 'rgba(27,31,59,0.34)'; g.beginPath(); g.ellipse(0, 10, 250, 24, 0, 0, TAU); g.fill();
+      crack(g, [[[-150, 12], [-204, 22], [-246, 16]], [[150, 14], [206, 24], [248, 20]], [[-60, 20], [-84, 32]], [[70, 22], [96, 34]]], 4, 'rgba(27,31,59,0.55)');
+      for (const [x, y, s, r] of [[-196, 0, 22, 0], [-160, 2, 34, 1], [-116, 8, 28, 2], [-72, 12, 24, 3], [-34, 14, 20, 1], [8, 15, 24, 0], [46, 13, 20, 2], [84, 10, 28, 3], [124, 6, 32, 1], [168, 2, 30, 0], [204, 2, 18, 2]]) {
+        const k = [[0.1, 0.9, -0.2], [-0.15, 1, 0.1], [0.2, 0.85, 0.15], [0, 0.95, -0.1]][r];
+        stone(g, [[x - s, y + s * 0.5], [x - s * (0.8 + k[0]), y - s * 0.35], [x - s * 0.2, y - s * k[1]], [x + s * 0.6, y - s * (0.7 + k[2])], [x + s, y + s * 0.1], [x + s * 0.7, y + s * 0.55]], { r: 7, d: s * 0.24, lw: 4 });
+      }
+    }],
+    rock: [-44, -46, 88, 88, (g) => { stone(g, [[-34, 18], [-38, -14], [-14, -38], [20, -34], [38, -6], [26, 30], [-8, 36]], { r: 12, d: 9, marks: (q) => { crack(q, [[[4, -36], [0, -16], [12, -4]]], 3); chip(q, [[-14, 8, 7]]); } }); }],
+    jade: [-26, -30, 52, 58, (g) => { crystal(g, 0, 18, 26, 42, 0); }],
+  };
+  let scale = 0, S = {};
+  const make = (x, y, w, h, paint) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale); const g = c.getContext('2d'); g.scale(scale, scale); g.translate(-x, -y); paint(g); return { c, x, y, w, h }; };
+  /** A flat one-colour copy, for the white flash when he is hit and the red glow when he is angry. */
+  const flat = (s, col) => { const c = document.createElement('canvas'); c.width = Math.ceil(s.c.width / 2); c.height = Math.ceil(s.c.height / 2); const g = c.getContext('2d'); g.drawImage(s.c, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+  return {
+    RUNES,
+    build(px) { const want = Math.max(1, Math.min(2, Math.round(px * 4) / 4)); if (want === scale) return; scale = want; S = {}; for (const k in PAINT_PARTS) { S[k] = make(...PAINT_PARTS[k]); S[k].white = flat(S[k], '#fffbe6'); S[k].hot = flat(S[k], '#ff3a2a'); } },
+    draw(ctx, k, white, hot) { const s = S[k]; ctx.drawImage(s.c, s.x, s.y, s.w, s.h); const a = ctx.globalAlpha; if (hot > 0.02) { ctx.globalAlpha = a * hot; ctx.drawImage(s.hot, s.x, s.y, s.w, s.h); } if (white > 0.04) { ctx.globalAlpha = a * white; ctx.drawImage(s.white, s.x, s.y, s.w, s.h); } ctx.globalAlpha = a; },
+  };
+})();
+
+const BOSS_LEVELS = [
+  { name: 'EASY', hp: 0.55, dmg: 0.6, slow: 1.3, rest: 1.4 },
+  { name: 'NORMAL', hp: 1, dmg: 1, slow: 1, rest: 1 },
+  { name: 'HARD', hp: 1.25, dmg: 1.3, slow: 0.82, rest: 0.7 },
+];
+const BOSS_HITS = {
+  slam: { damage: 170, hitstun: 30, blockstun: 16, kbx: 7, kby: -10, launch: true, hitstop: 6, shake: 8, power: 'special', push: 9 },
+  wave: { damage: 80, hitstun: 26, blockstun: 14, kbx: 4, kby: -8, launch: true, hitstop: 4, shake: 4, power: 'heavy', push: 6 },
+  quake: { damage: 130, hitstun: 30, blockstun: 16, kbx: 3, kby: -11, launch: true, low: true, overhead: true, hitstop: 6, shake: 8, power: 'special', push: 8 },   // nobody can block the floor: jump!
+  sweep: { damage: 130, hitstun: 30, blockstun: 16, kbx: 10, kby: -9, launch: true, hitstop: 5, shake: 6, power: 'special', push: 10 },
+  rock: { damage: 95, hitstun: 26, blockstun: 14, kbx: 4, kby: -8, launch: true, hitstop: 4, shake: 5, power: 'heavy', push: 6 },
+  beam: { damage: 125, hitstun: 30, blockstun: 16, kbx: 6, kby: -9, launch: true, hitstop: 5, shake: 5, power: 'special', push: 8 },
+};
+
+/** Something on the giant that can be hit: one of his fists, or his head while he is dizzy. It answers the same questions as a fighter. */
+class BossPart {
+  constructor(boss, kind, s) {
+    Object.assign(this, { boss, kind, s, side: 8, team: 9, def: CHARACTERS.tetsu, state: ST.THROW, phase: '', stateTime: 0, onGround: true, move: null, actionId: 0, connected: null, crouching: false, blockstun: 0, vx: 0, vy: 0, invuln: 0, comboDmg: 0,
+      shake: 0, flash: 0, x: BOSS.X, y: GROUND_Y, w: 126, h: 116, mode: 'rest', t: 0, open: false, weak: 1, k: 0 });
+  }
+  get hp() { return this.boss.hp; } set hp(v) { this.boss.hp = v; }
+  get combo() { return 0; } set combo(v) { /* the giant does not get easier to hit in a combo */ }
+  set mode(m) { this._m = m; this.t = 0; } get mode() { return this._m; }
+  isHittable() { return this.open && !this.boss.over; }
+  isBlocking() { return false; } canBlockNow() { return false; } isAttackThreat() { return false; } isInRecovery() { return false; } wantsThrow() { return false; } addMeter() {} ko() {}
+  hurtboxes() { return this.isHittable() ? [{ x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }] : []; }
+  takeHit(h, dir, dmg) { this.flash = 1; this.boss.hp -= dmg; if (this.kind === 'hand') this.boss.stag += dmg; }
+}
+
+class Boss {
+  constructor(game, n, level) {
+    this.game = game; this.n = n; this.L = BOSS_LEVELS[level] || BOSS_LEVELS[1];
+    Object.assign(this, { def: { fx: FX_THEMES.earth, name: BOSS.name }, state: 'boss', x: BOSS.X, y: GROUND_Y, facing: 1, chainPath: '', move: {} });   // he also counts as the attacker in applyHit
+    this.hits = {}; for (const k in BOSS_HITS) this.hits[k] = Object.assign({}, BOSS_HITS[k], { damage: Math.round(BOSS_HITS[k].damage * this.L.dmg) });
+    this.max = this.hp = Math.round(this.L.hp * (2600 + 5600 * n)); this.stag = 0; this.stagMax = this.max * 0.085;
+    this.phase = 1; this.t = 0; this.rise = 0; this.over = false; this.act = 'sleep'; this.last = ''; this.beam = null; this.aim = null;
+    this.hands = [-1, 1].map((s) => { const h = new BossPart(this, 'hand', s); h.x = BOSS.X + s * 300; h.y = GROUND_Y + 150; h.mode = 'under'; return h; });
+    this.head = new BossPart(this, 'head', 0); Object.assign(this.head, { w: 216, h: 150, mode: 'up' });
+    this.marks = []; this.zones = []; this.rocks = []; this.items = []; this.scripts = []; this.serial = 0;
+    this.v = { lean: 0, mouth: 0, look: 0, slump: 0, lid: 0, hot: 0, glow: BOSS_GLOW[0] };
+  }
+  registerContact() {} addMeter() {}
+  get parts() { return [this.head, this.hands[0], this.hands[1]]; }
+  /** Frames for warnings: shorter when he gets angry and on harder levels. */
+  T(n) { return Math.max(5, Math.round(n * this.L.slow * [1, 0.9, 0.8][this.phase - 1])); }
+  /** Frames for chances to hit him: longer on easy. */
+  C(n) { return Math.round(n * (0.5 + 0.5 * this.L.slow)); }
+
+  update() {
+    this.t++;
+    this.scripts = this.scripts.filter((s) => !s.next().done);
+    for (const p of this.parts) { p.t++; if (p.flash > 0) p.flash = Math.max(0, p.flash - 0.14); if (p.shake > 0) p.shake--; }
+    for (const m of this.marks) m.t++;
+    this.marks = this.marks.filter((m) => m.t < m.dur);
+    this.moveZones(); this.moveRocks(); this.moveItems();
+    if (this.over || this.game.phase !== 'fight' || this.act === 'dizzy' || this.act === 'roar') return;
+    const want = this.hp < this.max * 0.34 ? 3 : this.hp < this.max * 0.67 ? 2 : 1;
+    if (want > this.phase) this.interrupt(this.rage(want));
+    else if (this.stag >= this.stagMax) this.interrupt(this.dizzy());
+  }
+
+  /* ---------------- scripts: each attack is a small play, one frame per step ---------------- */
+  *pause(n) { for (let i = 0; i < n; i++) yield; }
+  /** Move a hand in n frames; `up` lifts it in an arc on the way. */
+  *glide(h, x, y, n, up = 0, ease = Ease.inOut) { const x0 = h.x, y0 = h.y; for (let i = 1; i <= n; i++) { const k = ease(i / n); h.x = lerp(x0, x, k); h.y = lerp(y0, y, k) - Math.sin(k * Math.PI) * up; yield; } }
+  *both(a, b) { for (;;) { const p = a.next().done, q = b.next().done; if (p && q) return; yield; } }
+  rest(h) { h.mode = 'rest'; h.open = true; h.weak = 1; }
+  *goHome(h, n = 30) { h.open = false; if (h.mode !== 'lift') h.mode = 'lift'; yield* this.glide(h, BOSS.X + h.s * rand(235, 335), GROUND_Y, n, GROUND_Y - h.y < 40 ? 60 : 0); this.rest(h); this.game.dust(h.x, GROUND_Y, 4, 0); }
+  interrupt(s) {
+    this.marks = []; this.zones = []; this.beam = null; this.aim = null;
+    for (const h of this.hands) h.open = false;
+    this.scripts = [(function* (b) { yield* s; yield* b.brain(); })(this)];
+  }
+  start() { this.act = 'rest'; for (const h of this.hands) this.rest(h); this.scripts = [this.brain()]; }
+
+  *brain() {
+    yield* this.pause(Math.round(34 * this.L.rest));
+    for (;;) {
+      this.act = 'rest';
+      const P = this.phase, bag = { slam: 5, sweep: 3, rocks: 2, quake: P > 1 ? 2.6 : 1.4, beam: P > 1 ? 3 : 0 };
+      bag[this.last] = 0; this.last = weightedPick(bag);
+      yield* this['do_' + this.last]();
+      this.act = 'rest'; this.aim = null;
+      yield* this.pause(Math.round([58, 40, 26][this.phase - 1] * this.L.rest));
+    }
+  }
+  /** Someone to chase, and the hand that is nearest to them. */
+  target() { const up = this.game.standing(); return up.length ? pick(up) : null; }
+  near(f) { const [a, b] = this.hands; return Math.abs(f.x - a.x) < Math.abs(f.x - b.x) ? a : b; }
+
+  *do_slam() {
+    const times = [1, 2, 3][this.phase - 1]; let h = null;
+    for (let i = 0; i < times; i++) {
+      const f = this.target(); if (!f) return;
+      h = h ? this.hands.find((o) => o !== h) : this.near(f);
+      if (i < times - 1) { this.scripts.push(this.slam(h, f, true)); yield* this.pause(this.T(46)); } else yield* this.slam(h, f, times > 1);
+    }
+  }
+  *slam(h, f, quick) {
+    const g = this.game, up = this.T(quick ? 16 : 20), hang = this.T(quick ? 26 : 34), lock = this.T(13), n = up + hang, reach = (x) => clamp(x, BOSS.L + 64, BOSS.R - 64);
+    h.mode = 'lift'; h.open = false; this.act = 'slam'; this.aim = h; g.sound('whoosh', 1.2);
+    const m = this.mark({ kind: 'spot', x: h.x, r: 92, dur: n + 6 }); let tx = reach(f.x);
+    for (let i = 0; i < n; i++) {
+      if (!f.out && i < n - lock) tx = reach(f.x);
+      h.x += clamp(tx - h.x, -15, 15); h.y = lerp(h.y, 214 - (i > n - lock ? 26 : 0), 0.15); m.x = h.x;
+      if (i > n - lock) h.shake = 2;
+      yield;
+    }
+    h.mode = 'fall'; const y0 = h.y;
+    for (let i = 1; i <= 6; i++) { h.y = lerp(y0, GROUND_Y, Ease.inQuad(i / 6)); yield; }
+    this.impact(h.x, 92);
+    this.zone({ x: h.x, y: GROUND_Y - 62, w: 184, h: 126, life: 4, data: this.hits.slam });
+    const far = [34, 62, 999][this.phase - 1];
+    for (const d of [-1, 1]) this.zone({ kind: 'wave', x: h.x + d * 74, y: GROUND_Y - 24, w: 44, h: 50, vx: d * (6.4 + this.phase * 0.7), life: far, data: this.hits.wave });
+    h.mode = 'stuck'; h.open = true; h.weak = 1.5;
+    yield* this.pause(this.C(86));
+    yield* this.goHome(h, 30);
+  }
+  *do_sweep() {
+    const f = this.target(); if (!f) return;
+    const h = f.x < BOSS.X ? this.hands[1] : this.hands[0]; this.act = 'sweep'; this.aim = h; h.open = false; h.mode = 'lift';   // it comes from the far side, so there is time to see it
+    let from = h.s < 0 ? BOSS.L + 14 : BOSS.R - 14, to = h.s < 0 ? BOSS.R - 14 : BOSS.L + 14;
+    yield* this.glide(h, from, GROUND_Y, this.T(28), 50);
+    for (let k = 0; k < (this.phase === 3 ? 2 : 1); k++) {
+      const dir = sign(to - from), v = dir * [12.5, 14.5, 16.5][this.phase - 1] * (this.L.slow > 1 ? 0.86 : 1), n = Math.ceil(Math.abs(to - from) / Math.abs(v)), wait = this.T(k ? 20 : 34);
+      h.mode = 'brace'; h.dir = dir; this.game.sound('crack');
+      this.mark({ kind: 'lane', x0: from, x1: to, dir, dur: wait + 8 });
+      for (let i = 0; i < wait; i++) { h.x = from - dir * 10 * Math.sin((i / wait) * Math.PI); h.shake = 2; yield; }
+      h.mode = 'sweep'; this.game.sound('dash');
+      const z = this.zone({ kind: 'hand', x: from, y: GROUND_Y - 46, w: 112, h: 88, vx: v, life: n, data: this.hits.sweep });
+      for (let i = 0; i < n; i++) { h.x = clamp(z.x, BOSS.L, BOSS.R); if (i % 3 === 0) this.game.dust(h.x - dir * 50, GROUND_Y, 3, -dir); yield; }
+      [from, to] = [to, from];
+    }
+    yield* this.goHome(h, 38);
+  }
+  *do_quake() {
+    const g = this.game, [a, b] = this.hands, n = this.T(64); this.act = 'quake';
+    for (const h of this.hands) { h.open = false; h.mode = 'lift'; }
+    g.sound('whoosh', 1.4); this.mark({ kind: 'floor', dur: n + 7 });
+    const up = Math.round(n * 0.45); yield* this.both(this.glide(a, BOSS.X - 236, 176, up), this.glide(b, BOSS.X + 236, 176, up));
+    for (let i = up; i < n; i++) { a.shake = b.shake = 2; yield; }
+    a.mode = b.mode = 'fall'; yield* this.both(this.glide(a, a.x, GROUND_Y, 7, 0, Ease.inQuad), this.glide(b, b.x, GROUND_Y, 7, 0, Ease.inQuad));
+    this.impact(a.x, 100); this.impact(b.x, 100); g.addShake(18); g.flash(0.25, '#ffe9b0');
+    for (let x = BOSS.L; x < BOSS.R; x += 52) g.dust(x, GROUND_Y, 2, 0);
+    this.zone({ x: BOSS.X, y: GROUND_Y - 12, w: W + 60, h: 26, life: 5, data: this.hits.quake });
+    for (const h of this.hands) { h.mode = 'stuck'; h.open = true; h.weak = 1.5; }
+    yield* this.pause(this.C(92));
+    yield* this.both(this.goHome(a, 32), this.goHome(b, 32));
+  }
+  *do_rocks() {
+    const g = this.game, [a, b] = this.hands; this.act = 'rocks';
+    for (const h of this.hands) { h.open = false; h.mode = 'lift'; }
+    yield* this.both(this.glide(a, BOSS.X - 150, 330, this.T(20)), this.glide(b, BOSS.X + 150, 330, this.T(20)));
+    g.sound('roar'); g.addShake(8);
+    const n = 3 + this.n + this.phase;
+    for (let i = 0; i < n; i++) {
+      const f = i % 2 ? null : this.target(), x = clamp(f ? f.x + rand(-26, 26) : rand(BOSS.L + 30, BOSS.R - 30), BOSS.L + 20, BOSS.R - 20), dur = this.T(56);
+      this.mark({ kind: 'spot', x, r: 46, dur }); this.rocks.push({ x, y: -60, t: 0, dur, r: rand(0, TAU), vr: rand(-0.08, 0.08) });
+      for (let k = this.T(15); k > 0; k--) { a.y = 330 - Math.abs(Math.sin(this.t * 0.28)) * 30; b.y = 330 - Math.abs(Math.cos(this.t * 0.28)) * 30; yield; }   // he drums on his chest
+    }
+    yield* this.both(this.goHome(a, 30), this.goHome(b, 30));
+    if (g.standing().reduce((s, f) => s + f.hp, 0) < g.F.length * MAX_HP * 0.7) this.drop();
+  }
+  *do_beam() {
+    const g = this.game, dir = Math.random() < 0.5 ? 1 : -1, from = dir > 0 ? BOSS.L : BOSS.R, to = dir > 0 ? BOSS.R : BOSS.L, v = dir * (this.phase === 3 ? 12.5 : 10.5) * (this.L.slow > 1 ? 0.86 : 1), wait = this.T(56), n = Math.ceil(Math.abs(to - from) / Math.abs(v));
+    this.act = 'charge'; g.sound('charge'); this.mark({ kind: 'lane', x0: from, x1: to, dir, dur: wait }); this.beam = { x: from, on: 0 };
+    for (let i = 0; i < wait; i++) { this.beam.on = -i / wait; yield; }
+    this.act = 'beam'; g.sound('beam'); this.beam.on = 1;
+    const z = this.zone({ kind: 'beam', x: from, y: GROUND_Y - 36, w: 62, h: 76, vx: v, life: n, data: this.hits.beam });
+    for (let i = 0; i < n; i++) {
+      this.beam.x = z.x; g.addShake(2.5); if (i % 16 === 15) g.sound('beam');
+      for (let k = 0; k < 2; k++) g.spawn(new SparkParticle(z.x + rand(-16, 16), GROUND_Y - rand(0, 14), { vx: rand(-4, 4) - dir * 2, vy: -rand(2, 8), size: rand(2.5, 4.5), color: pick(['#ffb21f', '#ffe066', '#ff7a2f']), core: '#fff6d0', life: randInt(12, 20), drag: 0.93 }));
+      yield;
+    }
+    this.beam = null; yield* this.pause(this.T(16));
+  }
+  *dizzy() {
+    const g = this.game, H = this.head; this.act = 'dizzy'; this.stag = 0; g.sound('crack'); g.sound('koChime'); g.say('HE IS DIZZY! HIT THE HEAD!', '#ffe14d', 200);
+    yield* this.both(this.glide(this.hands[0], BOSS.X - 330, GROUND_Y, 20), this.glide(this.hands[1], BOSS.X + 330, GROUND_Y, 20));
+    for (const h of this.hands) h.mode = 'limp';
+    H.mode = 'fall'; for (let i = 1; i <= 16; i++) { H.k = Ease.inQuad(i / 16); yield; }
+    g.addShake(14); g.sound('quake'); for (let i = -3; i <= 3; i++) g.dust(BOSS.X + i * 40, GROUND_Y, 3, sign(i));
+    H.mode = 'dizzy'; H.open = true; H.weak = 1.5;
+    yield* this.pause(this.C(250));
+    H.open = false; H.mode = 'rise'; for (let i = 1; i <= 26; i++) { H.k = 1 - Ease.inOut(i / 26); yield; }
+    H.mode = 'up'; this.stagMax *= 1.1; this.stag = 0;
+    yield* this.both(this.goHome(this.hands[0], 24), this.goHome(this.hands[1], 24));
+  }
+  *rage(p) {
+    const g = this.game, [a, b] = this.hands; this.act = 'roar'; this.head.k = 0; this.head.open = false; this.head.mode = 'up';
+    for (const h of this.hands) h.mode = 'lift';
+    yield* this.both(this.glide(a, BOSS.X - 300, 250, 22), this.glide(b, BOSS.X + 300, 250, 22));
+    this.phase = p; g.sound('roar'); g.flash(0.4, BOSS_GLOW[p - 1]); g.say(p === 3 ? 'HE IS FURIOUS!' : 'NOW HE IS ANGRY!', BOSS_GLOW[p - 1], 130);
+    for (let i = 0; i < 74; i++) {
+      if (i % 12 === 0) { g.spawn(new RingParticle(BOSS.X, 236, { radius: 50, grow: 16, width: 12, color: BOSS_GLOW[p - 1], life: 30 })); g.addShake(10); }
+      for (const f of g.standing()) if (f.onGround) f.x += (sign(f.x - BOSS.X) || 1) * Math.max(0, 3.4 - Math.abs(f.x - BOSS.X) / 160);   // the roar pushes everyone back a little
+      yield;
+    }
+    this.drop(); if (this.n > 2) this.drop();
+    yield* this.both(this.goHome(a, 22), this.goHome(b, 22)); g.sound('thud'); g.addShake(8);
+  }
+  *intro() {
+    const g = this.game;
+    yield* this.pause(14);
+    for (const h of this.hands) {
+      h.mode = 'rest'; g.sound('quake'); g.addShake(12); for (let i = 0; i < 12; i++) g.spawn(new RockParticle(h.x + rand(-50, 50), GROUND_Y - 8, { vx: rand(-4, 4), vy: -rand(5, 12), size: rand(4, 9), color: pick(['#98a7bb', '#74849b', '#c3cedb']) }));
+      yield* this.glide(h, h.x, GROUND_Y, 15, 26, Ease.outBack); g.dust(h.x, GROUND_Y, 8, 0); yield* this.pause(5);
+    }
+    this.act = 'climb'; g.sound('rumble');
+    for (let i = 1; i <= 60; i++) { this.rise = Ease.outBack(i / 60) * 0.999; if (i % 7 === 0) { g.addShake(7); g.dust(BOSS.X + rand(-200, 200), BOSS.BASE + 20, 4, 0); } yield; }
+    this.rise = 1; this.act = 'roar'; g.sound('roar');
+    for (let i = 0; i < 64; i++) { if (i % 14 === 0) { g.addShake(11); g.spawn(new RingParticle(BOSS.X, 236, { radius: 40, grow: 16, width: 12, color: BOSS_GLOW[0], life: 30 })); } yield; }
+    this.act = 'rest';
+  }
+  *die() {
+    const g = this.game; this.act = 'dead'; this.head.k = 0; this.head.mode = 'up';
+    yield* this.both(this.glide(this.hands[0], BOSS.X - 320, GROUND_Y, 26), this.glide(this.hands[1], BOSS.X + 320, GROUND_Y, 26)); for (const h of this.hands) h.mode = 'limp';
+    for (let i = 0; i < 96; i++) {
+      if (i % 8 === 0) { const x = BOSS.X + rand(-190, 190), y = rand(190, 420); g.spawn(new FlashParticle(x, y, { radius: 64, color: '#ffe066', rot: rand(0, TAU) })); g.spawn(new RingParticle(x, y, { radius: 14, grow: 6, width: 9, color: '#ffffff', life: 16 })); for (let k = 0; k < 5; k++) g.spawn(new RockParticle(x, y, { vx: rand(-6, 6), vy: -rand(2, 9), size: rand(4, 10), color: pick(['#98a7bb', '#74849b', '#6cc063']) })); g.addShake(8); g.sound(i % 16 ? 'hit' : 'quake', 'heavy'); }
+      if (i > 40) this.rise = Math.max(0, 1 - Ease.inQuad((i - 40) / 56)); yield;
+    }
+    this.rise = 0; this.act = 'gone'; g.sound('quake'); g.flash(0.5, '#ffffff'); g.addShake(18);
+    for (let k = 0; k < 26; k++) { g.spawn(new RockParticle(BOSS.X + rand(-210, 210), BOSS.BASE - 10, { vx: rand(-7, 7), vy: -rand(5, 15), size: rand(5, 12), life: 60, color: pick(['#98a7bb', '#74849b', '#c3cedb']) })); g.spawn(new EnergyParticle(BOSS.X + rand(-180, 180), BOSS.BASE - rand(0, 120), { vx: rand(-3, 3), vy: -rand(1, 6), size: rand(3, 6), life: 46, color: '#3cf0a0' })); }
+  }
+
+  /* ---------------- dangerous things ---------------- */
+  mark(o) { const m = Object.assign({ id: ++this.serial, t: 0 }, o); this.marks.push(m); return m; }
+  zone(o) { const z = Object.assign({ id: ++this.serial, kind: 'hit', vx: 0, t: 0, hit: new Set() }, o); this.zones.push(z); return z; }
+  impact(x, r) {
+    const g = this.game; g.addShake(13); g.sound('quake');
+    g.spawn(new RingParticle(x, GROUND_Y - 2, { radius: 30, grow: 9, width: 12, color: '#ffe9c4', life: 20, squash: 0.26 })); g.spawn(new FlashParticle(x, GROUND_Y - 20, { radius: 70, color: '#ffe066', rot: rand(0, TAU) }));
+    for (let i = 0; i < 9; i++) g.spawn(new RockParticle(x + rand(-r, r) * 0.7, GROUND_Y - 10, { vx: rand(-5, 5), vy: -rand(5, 11), size: rand(3, 7), color: pick(['#98a7bb', '#a8754a', '#c3cedb']) }));
+    g.dust(x - r * 0.6, GROUND_Y, 6, -1); g.dust(x + r * 0.6, GROUND_Y, 6, 1);
+  }
+  moveZones() {
+    const g = this.game;
+    for (const z of this.zones) {
+      z.t++; z.x += z.vx;
+      if (z.kind === 'wave' && z.t % 2 === 0) g.spawn(new RockParticle(z.x + rand(-12, 12), GROUND_Y - 8, { vx: -sign(z.vx) * rand(0, 2), vy: -rand(2, 6), size: rand(2.5, 5), color: pick(['#98a7bb', '#a8754a', '#c49466']) }));
+      if (z.t > z.life || z.x < BOSS.L - 70 || z.x > BOSS.R + 70) z.dead = true;
+    }
+    this.zones = this.zones.filter((z) => !z.dead);
+  }
+  hitFighters() {
+    const g = this.game;
+    for (const z of this.zones) {
+      const hb = { x: z.x - z.w / 2, y: z.y - z.h / 2, w: z.w, h: z.h };
+      for (const f of g.standing()) {
+        if (z.hit.has(f) || f.safe > 0) continue;
+        const hu = f.hurtboxes().find((b) => rectsOverlap(hb, b)); if (!hu) continue;
+        z.hit.add(f); g.applyHit({ a: this, d: f, hb, hu, data: z.data, dir: sign(z.vx) || sign(f.x - z.x) || 1, proj: null }); f.safe = 54;
+      }
+    }
+  }
+  moveRocks() {
+    const g = this.game;
+    for (const r of this.rocks) {
+      r.t++; r.r += r.vr; r.y = lerp(-60, GROUND_Y - 34, Math.pow(r.t / r.dur, 2));
+      if (r.t < r.dur) continue;
+      r.dead = true; this.zone({ x: r.x, y: GROUND_Y - 46, w: 84, h: 92, life: 3, data: this.hits.rock }); g.addShake(5); g.sound('thud');
+      for (let i = 0; i < 8; i++) g.spawn(new RockParticle(r.x + rand(-14, 14), GROUND_Y - 20, { vx: rand(-5, 5), vy: -rand(3, 9), size: rand(4, 8), color: pick(['#98a7bb', '#74849b', '#c3cedb']) }));
+      g.dust(r.x, GROUND_Y, 7, 0);
+    }
+    this.rocks = this.rocks.filter((r) => !r.dead);
+  }
+  /** Healing jade falls from his crystals. */
+  drop() { this.items.push({ x: BOSS.X + pick([-1, 1]) * rand(90, 400), y: 120, vy: -5, t: 0 }); }
+  moveItems() {
+    const g = this.game;
+    for (const o of this.items) {
+      o.t++; if (o.y < GROUND_Y - 24) { o.vy += 0.5; o.y = Math.min(GROUND_Y - 24, o.y + o.vy); if (o.y === GROUND_Y - 24 && o.vy > 3) { o.vy *= -0.4; o.y -= 1; } }
+      const f = o.t > 24 && g.standing().filter((a) => Math.abs(a.x - o.x) < 50 && a.y > GROUND_Y - 90 && a.hp < MAX_HP).sort((a, b) => a.hp - b.hp || a.side - b.side)[0];
+      if (f) { o.dead = true; const v = Math.min(MAX_HP - f.hp, 260); f.hp += v; g.sound('heal'); g.spawn(new DamageNumber(f.x, f.y - 170, '+' + v, { size: 28, fill: ['#ffffff', '#3cf0a0'] })); g.spawn(new RingParticle(f.x, f.y - 70, { radius: 16, grow: 5, width: 8, color: '#3cf0a0', life: 20 })); for (let i = 0; i < 12; i++) g.spawn(new EnergyParticle(f.x + rand(-30, 30), f.y - rand(10, 130), { vy: -rand(1, 3), size: rand(2.5, 4.5), life: 30, color: '#3cf0a0' })); }
+      if (o.t > 900) o.dead = true;
+    }
+    this.items = this.items.filter((o) => !o.dead);
+  }
+  /** For the computer players: what is about to hit someone at x, in how many frames, and can it be jumped? */
+  danger(x) {
+    let best = null; const see = (d) => { if (!best || d.in < best.in) best = d; };
+    for (const m of this.marks) { const left = m.dur - m.t; if (m.kind === 'floor') see({ id: m.id, in: left, jump: true, x: BOSS.X, r: 9999 }); else if (m.kind === 'spot' && Math.abs(x - m.x) < m.r + 42) see({ id: m.id, in: left, x: m.x, r: m.r + 42 }); }
+    for (const z of this.zones) if (z.vx) { const d = (x - z.x) * sign(z.vx); if (d > -30) see({ id: z.id, in: Math.max(0, (d - z.w / 2 - 20) / Math.abs(z.vx)), jump: true, x: z.x, r: z.w }); }
+    return best;
+  }
+}
+
+/** A computer friend: walks out of the red circles, jumps over what it can, helps fallen friends, and hits whatever is open. */
+class BossAlly extends AIController {
+  constructor(game, fighter, level) { super(game, fighter, level); this.sure = new Map(); this.skill = [0.62, 0.8, 0.92][level]; }
+  go(x) { const d = x - this.me.x; this.held.left = d < 0; this.held.right = d > 0; }
+  decide() {
+    const me = this.me, g = this.game, B = g.boss, op = me.opponent;
+    if (g.phase !== 'fight' || g.roundOver || me.locked) { this.release(); this.plan = null; return; }
+    this.held.up = this.held.down = false;
+    const d = B.danger(me.x);
+    if (d) { if (!this.sure.has(d.id)) { if (this.sure.size > 40) this.sure.clear(); this.sure.set(d.id, Math.random() < this.skill); } if (this.sure.get(d.id)) {
+      if (d.jump) { if (d.in < 11 && me.onGround && me.isActionable()) { this.release(); this.held.up = true; this.plan = null; return; } }
+      else if (d.in < 46) { this.plan = null; const out = me.x < d.x ? -1 : 1, edge = d.x + out * d.r; this.go((edge < BOSS.L || edge > BOSS.R) ? d.x - out * d.r * 1.2 : edge + out * 12); return; } } }
+    if (me.state === ST.JUMP) { this.hold(null); return; }
+    const hurt = g.F.filter((f) => f.out && f.onGround).sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+    if (hurt && !this.plan && g.standing().sort((a, b) => Math.abs(a.x - hurt.x) - Math.abs(b.x - hurt.x))[0] === me) { if (Math.abs(hurt.x - me.x) > 34) this.go(hurt.x); else this.release(); return; }
+    if (this.plan) { this.runPlan(); return; }
+    if (!me.isActionable()) { this.release(); return; }
+    const jade = B.items.find((o) => o.t > 30); if (jade && me.hp < 620 && Math.abs(jade.x - me.x) < 420) { this.go(jade.x); return; }
+    if (!op || !op.open) { this.release(); const s = Math.abs(me.x - BOSS.X) < 120 ? sign(me.x - BOSS.X) || 1 : 0; if (s) this.go(me.x + s * 50); return; }
+    const gap = Math.abs(op.x - me.x) - op.w / 2;
+    if (gap > 26) { this.hold('fwd'); if (this.hasMeter() && gap < 300 && Math.random() < 0.02) { const z = this.findSpecial((m) => m.type === 'projectile'); if (z && !g.hasProjectile(me)) this.useSpecial(z); } return; }
+    this.hold(null);
+    if (--this.thinkT <= 0) { this.thinkT = randInt(...[[26, 54], [12, 34], [5, 18]][AI_LEVELS.indexOf(this.L)]); if (this.hasMeter() && Math.random() < 0.5) { const s = this.reachSpecial(60); if (s) { this.useSpecial(s); return; } } this.startCombo(Math.random() < 0.6 ? 'stand' : 'kick'); }
+  }
+}
+
+/** Laid over the Game (on top of BRAWL) while the giant is in the arena. */
+const BOSSFIGHT = {
+  /** A short line under the giant's bar: the picture stays free. */
+  say(text, color, dur) { this.line = { text, color, t: 0, dur }; },
+  foes(f) { return f.team === 9 ? this.standing() : this.boss.parts.filter((p) => p.open); },
+  retarget() {
+    const B = this.boss;
+    for (const f of this.F) {
+      if (f.opponent && (f.out || ATTACK_STATES.has(f.state))) continue;
+      const open = B.parts.filter((p) => p.open), L = open.length ? open : B.hands, near = L.reduce((a, b) => (Math.abs(b.x - f.x) < Math.abs(a.x - f.x) ? b : a)), cur = f.opponent;
+      if (!cur || !L.includes(cur) || Math.abs(near.x - f.x) < Math.abs(cur.x - f.x) * 0.75 - 8) f.opponent = near;
+    }
+  },
+  updateFacing() { for (const f of this.F) if (f.onGround && f.opponent && f.opponent.open && (NEUTRAL_STATES.has(f.state) || (f.state === ST.JUMP && f.phase !== 'air')) && !(f.state === ST.BLOCK && f.blockstun > 0)) { const d = f.opponent.x - f.x; if (Math.abs(d) > 14 && sign(d) !== f.facing) { f.facing = sign(d); f.reblend(4); } } },
+  startRound() {
+    const n = this.F.length, xs = [[-210], [-210, 210], [-330, -150, 240], [-380, -190, 190, 380]][n - 1];
+    this.boss = new Boss(this, n, this.bossLevel);
+    this.F.forEach((f, i) => { f.reset(BOSS.X + xs[i], xs[i] < 0 ? 1 : -1); Object.assign(f, { out: false, opponent: null, lastBy: null, rev: 0, helped: 0, saves: 0, dealt: 0, safe: 0, run: 0, runDmg: 0, runT: 0 }); });
+    this.projectiles = []; this.particles = []; this.timer = BOSS.SECONDS * 60; this.phase = 'intro'; this.phaseTime = 0; this.paused = false;
+    this.roundOver = false; this.won = false; this.roundWinner = -1; this.pendingVictory = null; this.victors = [];
+    this.hitstop = this.freeze = this.slowmo = 0; this.zoom = this.zoomTarget = 1; this.camX = BOSS.CAM; this.line = null;
+    this.hud.resetBars(); this.retarget(); this.boss.scripts = [this.boss.intro()];
+  },
+  stepWorld() {
+    this.boss.update(); this.retarget(); if (this.line && ++this.line.t > this.line.dur) this.line = null;
+    for (const f of this.F) { if (f.safe > 0) f.safe--; if (f.runT > 0 && --f.runT === 0) f.run = f.runDmg = 0; }
+    Game.prototype.stepWorld.call(this);
+    if (this.phase === 'fight') this.rescue();
+  },
+  strike(a, d, hb, data, dir, proj) {
+    const hp = this.boss.hp; this.applyHit({ a, d, hb, hu: d.hurtboxes()[0], data: d.weak === 1 ? data : Object.assign({}, data, { damage: data.damage * d.weak }), dir, proj });
+    const v = hp - this.boss.hp; a.dealt += v; a.run++; a.runDmg += v; a.runT = 72;
+  },
+  checkHits() {
+    const at = (hb) => this.boss.parts.find((p) => p.isHittable() && p.hurtboxes().some((b) => rectsOverlap(hb, b)));
+    for (const a of this.F) { const hb = a.out ? null : a.hitbox(), d = hb && at(hb); if (d) this.strike(a, d, hb, a.currentHit(), a.facing, null); if (this.roundOver) return; }
+    for (const pr of this.projectiles) { if (pr.dead) continue; const hb = pr.hitbox(), d = at(hb); if (d) this.strike(pr.owner, d, hb, pr.data, sign(pr.vx), pr); if (this.roundOver) return; }
+    this.hitstop = Math.min(this.hitstop, this.F.length > 2 ? 1 : 2);   // four people are hitting at once: no long freezes
+    this.boss.hitFighters(); if (!this.roundOver) this.hitstop = Math.min(this.hitstop, 4);
+  },
+  /** No long pauses for a special move, and only your own is announced: the others are still playing. */
+  onSpecialStart(f) { this.freeze = this.F.length > 2 ? 2 : 6; this.freezeOwner = f; this.sound('charge'); this.spawn(new RingParticle(f.x, f.y - 80, { radius: 16, grow: 7, width: 10, color: f.def.fx.aura, life: 20 })); if (f === this.me) this.spawn(new DamageNumber(f.x, f.y - 210, f.move.name + '!', { size: 26, life: 60, vy: -1.1, fill: ['#ffffff', f.def.fx.aura] })); },
+  /** Stand beside a fallen friend and they get up again. */
+  rescue() {
+    for (const f of this.F) {
+      if (!f.out) continue;
+      const near = f.onGround && f.stateTime > 50 ? this.F.filter((o) => !o.out && o.onGround && o.state !== ST.HITSTUN && Math.abs(o.x - f.x) < 62) : [];
+      f.helped = near.length; if (!near.length) { f.rev = Math.max(0, f.rev - 0.4); continue; }
+      f.rev += 0.6 + near.length * 0.4; if (this.frame % 7 === 0) this.spawn(new EnergyParticle(f.x + rand(-34, 34), GROUND_Y - rand(0, 30), { vy: -rand(1, 2.6), size: rand(2.5, 4), life: 26, color: '#3cf0a0' }));
+      if (f.rev < 84) continue;
+      near[0].saves++; Object.assign(f, { out: false, locked: false, hp: Math.round(MAX_HP * 0.45), rev: 0, helped: 0, combo: 0, comboDmg: 0, juggle: 0, koBounced: false, y: GROUND_Y, onGround: true, vx: 0, vy: 0, safe: 110 });
+      f.setState(ST.HITSTUN, 4); f.setPhase('getup'); f.clearBuffer(); this.sfx.heal();
+      this.spawn(new RingParticle(f.x, GROUND_Y - 60, { radius: 20, grow: 7, width: 10, color: '#3cf0a0', life: 24 })); this.spawn(new DamageNumber(f.x, GROUND_Y - 180, 'BACK UP!', { size: 30, life: 66, fill: ['#ffffff', '#3cf0a0'] }));
+    }
+  },
+  onKO(d) {
+    if (d.boss) { this.bossDown(); return; }
+    d.out = true; d.locked = true; d.rev = 0; this.sfx.koChime(); this.addShake(8);
+    if (this.standing().length) { this.say(d === this.me ? 'A FRIEND CAN HELP YOU UP!' : 'HELP ' + d.tag + '! STAND CLOSE', '#ffb3c0', 170); return; }
+    this.lose('EVERYONE IS DOWN');
+  },
+  onTimeUp() { this.lose('TIME UP'); },
+  lose(text) { this.roundOver = true; for (const f of this.F) f.locked = true; this.sfx.duck(3); this.showBanner(text, { style: 'round', dur: 120 }); this.phase = 'roundEnd'; this.phaseTime = 0; const B = this.boss; B.over = true; B.marks = []; B.zones = []; B.beam = null; B.act = 'laugh'; B.scripts = [(function* () { yield* B.both(B.goHome(B.hands[0], 30), B.goHome(B.hands[1], 30)); B.game.sound('roar'); })()]; },
+  bossDown() {
+    const B = this.boss; this.roundOver = true; this.won = true; this.hitstop = 20; this.slowmo = 50; this.slowAcc = 0; this.flash(0.85, '#ffffff'); this.addShake(16); this.sfx.koChime(); this.sfx.duck(4);
+    this.showBanner('GIANT DOWN!', { style: 'ko', dur: 84 }); for (const f of this.F) f.locked = true;
+    B.hp = 0; B.over = true; B.marks = []; B.zones = []; B.rocks = []; B.beam = null; B.scripts = [B.die()]; this.phase = 'roundEnd'; this.phaseTime = 0;
+  },
+  updatePhase() {
+    const t = ++this.phaseTime, B = this.boss;
+    if (this.phase === 'intro') {
+      if (t === 128) this.showBanner(BOSS.name, { style: 'round', dur: 88, sub: BOSS.title });
+      if (t === 218) { this.showBanner('FIGHT!', { style: 'fight', dur: 52 }); this.sfx.fight(); this.flash(0.35, '#fff6c8'); this.addShake(5); }
+      if (t === 230) { this.phase = 'fight'; this.phaseTime = 0; for (const f of this.F) { f.locked = false; f.clearBuffer(); } B.start(); }
+    } else if (this.phase === 'roundEnd') {
+      if (this.won) {
+        for (const f of this.F) {
+          if (f.out && t > 60 && f.onGround) { Object.assign(f, { out: false, y: GROUND_Y, vx: 0, vy: 0, hp: Math.max(1, f.hp) }); f.setState(ST.HITSTUN, 4); f.setPhase('getup'); }   // everyone gets up for the party
+          if (t > 150 && !f.victory && NEUTRAL_STATES.has(f.state) && f.onGround) { f.victory = true; f.victoryTime = 0; f.setState(ST.IDLE, 8); }
+        }
+        if (t === 150) { this.sfx.victory(); this.showBanner('YOU DID IT!', { style: 'win', dur: 150, sub: this.F.length > 1 ? 'TOGETHER!' : null }); }
+      }
+      if (t === (this.won ? 330 : 210)) { this.phase = 'matchEnd'; this.phaseTime = 0; this.matchWinner = this.won ? 0 : -1; this.menuIndex = 0; this.banner = null; if (this.won) this.sfx.victory(); }
+    } else if (this.phase === 'matchEnd') this.updateMatchEndMenu();
+  },
+  constrainFighters() { for (const f of this.F) f.x = clamp(f.x, BOSS.L, BOSS.R); },
+  camMid() { return BOSS.X; },
+  drawOrder() { const z = (f) => (f.out ? 0 : ATTACK_STATES.has(f.state) ? 3 : 2); return this.F.slice().sort((a, b) => z(a) - z(b) || (a === this.me) - (b === this.me) || a.side - b.side); },
+};
+
+Object.assign(SoundFX.prototype, {
+  roar() {
+    if (!this.ready) return;
+    this.tone({ type: 'sawtooth', f0: 92, f1: 46, attack: 0.09, decay: 1.1, vol: 0.34, dest: this.crunch }); this.tone({ type: 'sawtooth', f0: 69, f1: 38, attack: 0.12, decay: 1.2, vol: 0.3, dest: this.crunch }); this.tone({ type: 'square', f0: 138, f1: 58, attack: 0.05, decay: 0.8, vol: 0.07 });
+    this.noise({ attack: 0.1, decay: 1.1, vol: 0.34, filter: 'bandpass', f0: 640, f1: 210, q: 0.9, dest: this.crunch }); this.noise({ attack: 0.05, decay: 0.7, vol: 0.1, filter: 'bandpass', f0: 1700, f1: 700, q: 1.6 });
+  },
+  quake() { if (!this.ready) return; this.tone({ type: 'sine', f0: 78, f1: 24, decay: 0.7, vol: 0.95 }); this.tone({ type: 'triangle', f0: 130, f1: 34, decay: 0.3, vol: 0.4, dest: this.crunch }); this.noise({ decay: 0.55, vol: 0.5, filter: 'lowpass', f0: 1800, f1: 110, q: 0.8, dest: this.crunch }); for (let i = 0; i < 4; i++) this.noise({ t: 0.1 + i * 0.07, decay: 0.07, vol: 0.12, filter: 'bandpass', f0: 900 - i * 120, q: 2 }); },
+  rumble() { if (!this.ready) return; this.noise({ attack: 0.2, decay: 1.2, vol: 0.5, filter: 'lowpass', f0: 240, f1: 120, q: 0.8, dest: this.crunch }); this.tone({ type: 'sine', f0: 44, f1: 62, attack: 0.2, decay: 1.1, vol: 0.5 }); },
+  crack() { if (!this.ready) return; for (let i = 0; i < 3; i++) this.noise({ t: i * 0.05, decay: 0.06, vol: 0.28, filter: 'bandpass', f0: 2100 - i * 500, q: 3 }); this.tone({ type: 'square', f0: 180, f1: 70, decay: 0.1, vol: 0.1 }); },
+  beam() { if (!this.ready) return; this.tone({ type: 'sawtooth', f0: 420, f1: 330, attack: 0.02, decay: 0.42, vol: 0.12 }); this.tone({ type: 'sawtooth', f0: 634, f1: 498, attack: 0.02, decay: 0.4, vol: 0.07 }); this.noise({ attack: 0.02, decay: 0.42, vol: 0.2, filter: 'bandpass', f0: 2400, f1: 1500, q: 1.2 }); },
+  heal() { if (!this.ready) return; [784, 1046.5, 1318.5, 1568].forEach((f, i) => this.tone({ type: 'triangle', f0: f, t: i * 0.06, decay: 0.3, vol: 0.1, dest: this.wet })); },
+});
+
+/* ---------------- drawing the giant ---------------- */
+Object.assign(Boss.prototype, {
+  /** Everything behind the fighters: glow, body, resting fists, warnings on the floor. */
+  drawBack(ctx) {
+    const g = this.game, v = this.v, fr = g.frame, H = this.head, glow = BOSS_GLOW[this.phase - 1];
+    BossArt.build(g.pixelScale);
+    // small, smooth movements that only exist in the picture
+    const roar = this.act === 'roar' || (this.act === 'rocks' && this.rocks.length), me = g.me || g.F[0], look = this.aim ? this.aim.x : me ? me.x : BOSS.X, ease = (k, to, s) => { v[k] += (to - v[k]) * s; };
+    ease('mouth', roar ? 1 : this.act === 'laugh' ? 0.5 + 0.5 * Math.sin(fr * 0.35) : this.act === 'beam' ? 0.7 : this.act === 'dizzy' || this.act === 'dead' ? 0.42 : H.flash > 0.3 ? 0.5 : 0.06 + 0.05 * Math.sin(fr * 0.06), 0.25);
+    ease('look', clamp((look - BOSS.X) / 420, -1, 1), 0.08); ease('lean', this.aim && this.aim.y < 380 ? -this.aim.s * 0.5 : v.look * 0.35, 0.06); ease('slump', H.k > 0 ? 1 : 0, 0.16); ease('hot', this.phase === 3 && !this.over ? 0.16 + 0.08 * Math.sin(fr * 0.12) : 0, 0.05);
+    const breathe = Math.sin(fr * 0.045), jolt = roar || this.act === 'dead' ? rand(-3, 3) : 0, bx = BOSS.X + v.lean * 22 + jolt, by = BOSS.BASE + (1 - this.rise) * 372 + v.slump * 34;
+    // the light around him changes with his mood
+    if (this.rise > 0.02) { const a = (0.2 + 0.05 * breathe) * Math.min(1, this.rise), gr = ctx.createRadialGradient(BOSS.X, 290, 60, BOSS.X, 290, 430); gr.addColorStop(0, rgba(glow, a * 1.5)); gr.addColorStop(1, rgba(glow, 0)); ctx.fillStyle = gr; ctx.fillRect(BOSS.X - 440, -60, 880, 520); }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -200, STAGE_W, 200 + BOSS.BASE + 16); ctx.clip();
+    if (this.rise > 0.004) {
+      const flash = H.flash * 0.3;
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(v.lean * 0.05); ctx.scale(1, 1 + breathe * 0.008);
+      BossArt.draw(ctx, 'torso', flash, v.hot); this.drawRunes(ctx, BossArt.RUNES.torso, glow, 1);
+      ctx.save(); ctx.translate(0, -94); BossArt.draw(ctx, 'core', 0, 0); this.drawCore(ctx, glow, breathe); ctx.restore();
+      ctx.restore();
+      if (H.k < 0.02) this.drawHead(ctx, bx + v.look * 16 + v.lean * 10, by - 238 + breathe * 3, v.lean * 0.1, 1, glow);
+    }
+    ctx.restore();
+    if (this.rise > 0.3 || this.act === 'gone') { ctx.save(); ctx.globalAlpha = this.act === 'gone' ? 1 : clamp((this.rise - 0.3) * 2, 0, 1); ctx.translate(BOSS.X, BOSS.BASE + 6); BossArt.draw(ctx, 'rubble', 0, 0); if (this.act === 'gone') { ctx.translate(20, -18); ctx.rotate(Math.sin(fr * 0.05) * 0.05); BossArt.draw(ctx, 'tree', 0, 0); } ctx.restore(); }
+    for (const m of this.marks) this.drawMark(ctx, m);
+    for (const h of this.hands) this.drawArm(ctx, h, bx, by, v, glow);
+    if (H.k >= 0.02) this.drawHead(ctx, lerp(bx, BOSS.X, H.k), lerp(by - 238, GROUND_Y - 124, H.k), (H.mode === 'dizzy' ? Math.sin(fr * 0.07) * 0.06 : 0) + Math.sin(H.k * Math.PI) * 0.1, lerp(1, 1.1, H.k), glow);
+    for (const h of this.hands) if (h.mode !== 'fall') this.drawFist(ctx, h, glow);
+  },
+  /** What belongs in front of the fighters. */
+  drawFront(ctx) {
+    const fr = this.game.frame, glow = BOSS_GLOW[this.phase - 1];
+    for (const h of this.hands) if (h.mode === 'fall') this.drawFist(ctx, h, glow);
+    for (const z of this.zones) if (z.kind === 'wave') this.drawWave(ctx, z);
+    if (this.beam) this.drawBeam(ctx, fr);
+    for (const r of this.rocks) { ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.r); BossArt.draw(ctx, 'rock', 0, 0); ctx.restore(); }
+    for (const o of this.items) {
+      if (o.t > 760 && (fr >> 3) % 2) continue; const y = o.y + Math.sin(fr * 0.09) * 3, gr = ctx.createRadialGradient(o.x, y, 4, o.x, y, 46); gr.addColorStop(0, 'rgba(60,240,160,0.6)'); gr.addColorStop(1, 'rgba(60,240,160,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(o.x, y, 46, 0, TAU); ctx.fill();
+      ctx.save(); ctx.translate(o.x, y); BossArt.draw(ctx, 'jade', 0, 0); ctx.restore(); drawText(ctx, '+', o.x, y - 30, { size: 30, italic: false, fill: '#ffffff', stroke: '#0f7a50', lw: 7 });
+    }
+    // where to hit: a yellow arrow over every weak spot
+    for (const p of this.parts) if (p.open && p.weak > 1 && !this.over) { const y = p.y - p.h - 26 - Math.abs(Math.sin(fr * 0.14)) * 12; ctx.beginPath(); ctx.moveTo(p.x - 19, y - 22); ctx.lineTo(p.x + 19, y - 22); ctx.lineTo(p.x, y + 6); ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill(); ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = OUTLINE; ctx.stroke(); drawText(ctx, 'HIT!', p.x, y - 30, { size: 24, fill: ['#ffffff', '#ffe14d'], lw: 6 }); }
+    const floor = this.marks.find((m) => m.kind === 'floor'); if (floor) { const k = 1 + 0.08 * Math.sin(fr * 0.4); ctx.save(); ctx.translate(BOSS.X, 372); ctx.scale(k, k); drawText(ctx, 'JUMP!', 0, 0, { size: 62, fill: ['#ffffff', '#ffe14d', '#ff8a1f'], lw: 11, depth: 5 }); ctx.restore(); }
+    // fallen friends
+    for (const f of this.game.F) if (f.out && !this.game.roundOver) {
+      const x = f.x, y = GROUND_Y - 66, k = clamp(f.rev / 84, 0, 1); if (f.stateTime < 40) continue;
+      ctx.beginPath(); ctx.arc(x, y, 23, 0, TAU); ctx.fillStyle = 'rgba(27,31,59,0.85)'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.stroke(); if (k > 0) { ctx.beginPath(); ctx.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.strokeStyle = '#3cf0a0'; ctx.stroke(); }
+      ctx.fillStyle = f.helped ? '#3cf0a0' : '#ffffff'; const s = f.helped ? 1 : 1 + 0.12 * Math.sin(fr * 0.2); ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillRect(-3.5, -11, 7, 22); ctx.fillRect(-11, -3.5, 22, 7); ctx.restore();
+      if (!f.helped) drawText(ctx, 'HELP!', x, y - 34, { size: 19, fill: ['#ffffff', '#ffb3c0'], lw: 5 });
+    }
+  },
+
+  drawRunes(ctx, list, glow, k) { const a = 0.55 + 0.35 * Math.sin(this.game.frame * 0.08); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const [w, c, o] of [[9, rgba(glow, 0.28), 1], [4, glow, a], [1.6, '#ffffff', a * 0.8]]) { ctx.globalAlpha = (this.act === 'dizzy' || this.over ? 0.35 : 1) * o * k; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); for (const l of list) l.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); } ctx.globalAlpha = 1; },
+  drawCore(ctx, glow, breathe) {
+    const s = 1 + breathe * 0.05 + (this.act === 'charge' ? 0.14 * Math.sin(this.t * 0.6) : 0); ctx.save(); ctx.scale(s, s);
+    const gr = ctx.createRadialGradient(0, 0, 4, 0, 0, 56); gr.addColorStop(0, rgba(glow, 0.7)); gr.addColorStop(1, rgba(glow, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 56, 0, TAU); ctx.fill();
+    const t = (l, c) => { ctx.beginPath(); l.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
+    t([[-17, 0], [0, -23], [17, 0], [0, 23]], glow); t([[-17, 0], [0, -23], [-3, 0]], mixHex(glow, '#ffffff', 0.6)); t([[17, 0], [0, 23], [-3, 0]], mixHex(glow, '#14284b', 0.3)); ctx.restore();
+  },
+  drawHead(ctx, x, y, a, s, glow) {
+    const v = this.v, H = this.head, fr = this.game.frame, shake = H.shake > 0 ? (fr & 1 ? 2.5 : -2.5) : 0;
+    ctx.save(); ctx.translate(x + shake, y); ctx.rotate(a); ctx.scale(s, s);
+    ctx.save(); ctx.translate(-60, -70); ctx.rotate(-0.16 + Math.sin(fr * 0.05) * 0.06 - v.look * 0.08); BossArt.draw(ctx, 'tree', H.flash * 0.34, v.hot); ctx.restore();
+    const m = v.mouth * 30;
+    ctx.beginPath(); ctx.moveTo(-54, 50); ctx.lineTo(54, 50); ctx.lineTo(50, 66 + m); ctx.lineTo(-50, 66 + m); ctx.closePath(); ctx.fillStyle = '#5a1f33'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OUTLINE; ctx.stroke(); if (m > 8) { ctx.fillStyle = '#d9607c'; ctx.beginPath(); ctx.ellipse(0, 64 + m, 30, Math.min(12, m * 0.5), 0, Math.PI, TAU); ctx.fill(); }
+    BossArt.draw(ctx, 'head', H.flash * 0.34, v.hot);
+    ctx.save(); ctx.translate(0, 62 + m); BossArt.draw(ctx, 'jaw', H.flash * 0.34, v.hot); ctx.restore();
+    this.drawEyes(ctx, glow, fr);
+    ctx.restore();
+    if (H.mode === 'dizzy') for (let i = 0; i < 5; i++) { const t = fr * 0.05 + (i / 5) * TAU, sx = x + Math.cos(t) * 104, sy = y - 92 + Math.sin(t) * 20, r = 10 + Math.sin(t) * 2; ctx.beginPath(); for (let k = 0; k < 10; k++) { const b = -Math.PI / 2 + (k * TAU) / 10 + t, q = k % 2 ? r * 0.45 : r; ctx.lineTo(sx + Math.cos(b) * q, sy + Math.sin(b) * q); } ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = OUTLINE; ctx.stroke(); }
+  },
+  drawEyes(ctx, glow, fr) {
+    const v = this.v, H = this.head, hurt = H.flash > 0.35 || (this.act === 'dead'), dizzy = this.act === 'dizzy' && !hurt, hot = this.act === 'charge' || this.act === 'beam', joy = this.act === 'laugh', blink = !hot && !dizzy && !hurt && fr % 190 < 7;
+    for (const s of [-1, 1]) {
+      const x = s * 46, y = 0; ctx.save(); ctx.translate(x, y);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (dizzy) { ctx.beginPath(); for (let i = 0; i <= 34; i++) { const a = i * 0.42 + fr * 0.12 * s, r = 2 + i * 0.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.lineWidth = 4; ctx.strokeStyle = glow; ctx.stroke(); }
+      else if (hurt) { ctx.beginPath(); ctx.moveTo(-s * 14, -12); ctx.lineTo(s * 12, 1); ctx.lineTo(-s * 14, 13); ctx.lineWidth = 7; ctx.strokeStyle = glow; ctx.stroke(); }
+      else if (joy || blink) { ctx.beginPath(); ctx.moveTo(-15, 6); ctx.quadraticCurveTo(0, blink && !joy ? 9 : -14, 15, 6); ctx.lineWidth = 7; ctx.strokeStyle = glow; ctx.stroke(); }
+      else {
+        const k = hot ? 1.15 + 0.1 * Math.sin(fr * 0.5) : 1, gr = ctx.createRadialGradient(0, 0, 3, 0, 0, 40); gr.addColorStop(0, rgba(glow, hot ? 0.9 : 0.5)); gr.addColorStop(1, rgba(glow, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 1, 17 * k, 18 * k, 0, 0, TAU); ctx.fillStyle = hot ? '#fff6d0' : glow; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 4, 13 * k, 12 * k, 0, 0, TAU); ctx.fillStyle = mixHex(glow, '#ffffff', 0.45); ctx.fill();
+        if (!hot) { ctx.beginPath(); ctx.ellipse(v.look * 7, 2, 6.5, 8.5, 0, 0, TAU); ctx.fillStyle = '#1b2440'; ctx.fill(); ctx.beginPath(); ctx.arc(v.look * 7 - 2.5, -2, 2.6, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); }
+      }
+      ctx.restore();
+      // heavy stone eyebrows: the angrier, the lower
+      const low = [0, 3, 6][this.phase - 1] + (this.act === 'roar' ? 5 : 0) - (dizzy || hurt ? 9 : 0) - (joy ? 4 : 0); ctx.save(); ctx.translate(s * 46, -26 + low); ctx.scale(-s, 1); ctx.rotate(dizzy || hurt ? -0.2 : 0.2 + low * 0.02); BossArt.draw(ctx, 'brow', H.flash * 0.34, v.hot); ctx.restore();
+    }
+  },
+  /** Shoulder, upper arm and forearm; the elbow bends outward. */
+  drawArm(ctx, h, bx, by, v, glow) {
+    if (h.mode === 'under' || this.rise < 0.02) return;
+    const s = h.s, S = { x: bx + s * 176, y: by - 186 }, W2 = { x: h.x, y: h.y - 112 }, dx = W2.x - S.x, dy = W2.y - S.y, d = Math.hypot(dx, dy) || 1, half = 168, out = Math.sqrt(Math.max(0, half * half - (d / 2) * (d / 2)));
+    const nx = (-dy / d) * s, ny = (dx / d) * s, up = ny > 0 ? -1 : 1, E = { x: (S.x + W2.x) / 2 + nx * out * 0.62 * (nx * s >= 0 ? 1 : -1), y: (S.y + W2.y) / 2 + ny * out * 0.5 * up * (h.y > 380 ? 0.35 : 1) };
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -400, STAGE_W, 400 + (this.rise < 0.98 ? BOSS.BASE + 30 : H)); ctx.clip();
+    const seg = (a, b, k, len) => { ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2); ctx.scale(-s, Math.max(0.55, (Math.hypot(b.x - a.x, b.y - a.y) + 16) / len)); BossArt.draw(ctx, k, h.flash * 0.35, v.hot); if (k === 'fore') this.drawRunes(ctx, BossArt.RUNES.fore, glow, 1); ctx.restore(); };
+    seg(S, E, 'upper', 150); seg(E, W2, 'fore', 150);
+    ctx.save(); ctx.translate(S.x, S.y - 8 + Math.sin(this.game.frame * 0.045 + 0.6) * 2.5); ctx.scale(s, 1); BossArt.draw(ctx, 'shoulder', h.flash * 0.25, v.hot); ctx.restore();
+    ctx.restore();
+  },
+  drawFist(ctx, h, glow) {
+    if (h.mode === 'under') return; const fr = this.game.frame, x = h.x + (h.shake > 0 ? (fr & 1 ? 2.2 : -2.2) : 0), air = clamp((GROUND_Y - h.y) / 300, 0, 1);
+    ctx.fillStyle = `rgba(27,31,59,${(0.3 - air * 0.16).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(h.x, GROUND_Y + 3, 78 * (1 - air * 0.3), 12 * (1 - air * 0.3), 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -400, STAGE_W, 400 + GROUND_Y + 8); ctx.clip(); ctx.translate(x, h.y + 4);
+    const lying = h.mode === 'brace' || h.mode === 'sweep', tilt = lying ? -h.dir * 0.34 : h.mode === 'limp' ? h.s * 0.3 : h.mode === 'lift' ? h.s * 0.12 : 0, sq = h.mode === 'stuck' && h.t < 9 ? 1 - 0.16 * (1 - h.t / 9) : 1;
+    ctx.translate(0, -58); ctx.rotate(tilt); ctx.translate(0, 58 - (lying ? 8 : 0)); ctx.scale(h.s > 0 ? 1 : -1, 1); ctx.scale(2 - sq, sq); BossArt.draw(ctx, 'fist', h.flash * 0.5, this.v.hot);
+    if (h.mode === 'stuck') { const a = 0.55 + 0.45 * Math.sin(fr * 0.3); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const [w, c] of [[9, `rgba(255,225,77,${(a * 0.4).toFixed(2)})`], [4, `rgba(255,225,77,${a.toFixed(2)})`]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); for (const l of [[[-40, -112], [-28, -88], [-44, -72], [-24, -58]], [[24, -118], [30, -92], [18, -76], [34, -60]], [[-6, -96], [2, -80], [-6, -66]]]) l.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); } }
+    ctx.restore();
+  },
+  /** Red warnings on the floor: where a hit will land, and from where a swipe or beam will come. */
+  drawMark(ctx, m) {
+    const k = clamp(m.t / m.dur, 0, 1), fr = this.game.frame, y = GROUND_Y + 2, a = 0.25 + 0.35 * k;
+    if (m.kind === 'spot') {
+      ctx.fillStyle = `rgba(255,44,60,${a.toFixed(3)})`; ctx.beginPath(); ctx.ellipse(m.x, y, m.r, m.r * 0.2, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ff3b4e'; ctx.stroke();
+      const r = m.r * (1.9 - 0.9 * k); ctx.globalAlpha = 0.35 + 0.65 * k; ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(m.x, y, r, r * 0.2, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    } else if (m.kind === 'lane') {
+      const x0 = Math.min(m.x0, m.x1), w = Math.abs(m.x1 - m.x0); ctx.fillStyle = `rgba(255,44,60,${(a * 0.6).toFixed(3)})`; ctx.fillRect(x0, y - 12, w, 24);
+      ctx.fillStyle = (fr >> 2) % 2 ? '#ffffff' : '#ffd0d6'; for (let i = 0; i < 10; i++) { const p = ((i * 96 + fr * 9) % w), x = m.dir > 0 ? x0 + p : x0 + w - p, d = m.dir; ctx.globalAlpha = 0.85 * clamp(Math.min(p, w - p) / 60, 0, 1); ctx.beginPath(); ctx.moveTo(x - d * 10, y - 9); ctx.lineTo(x + d * 2, y); ctx.lineTo(x - d * 10, y + 9); ctx.lineTo(x - d * 1, y + 9); ctx.lineTo(x + d * 12, y); ctx.lineTo(x - d * 1, y - 9); ctx.closePath(); ctx.fill(); } ctx.globalAlpha = 1;
+    } else { ctx.fillStyle = `rgba(255,44,60,${((0.34 + 0.4 * k) * ((fr >> 2) % 2 ? 1 : 0.72)).toFixed(3)})`; ctx.fillRect(BOSS.CAM - 30, GROUND_Y - 16, W + 60, 34); ctx.fillStyle = '#ffffff'; for (let i = 0; i < 9; i++) { const x = BOSS.CAM + 56 + i * 114, q = y + 4 - ((fr * 0.8 + i * 7) % 16) * 0.5; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.moveTo(x - 13, q + 3); ctx.lineTo(x, q - 9); ctx.lineTo(x + 13, q + 3); ctx.lineTo(x + 13, q + 9); ctx.lineTo(x, q - 3); ctx.lineTo(x - 13, q + 9); ctx.closePath(); ctx.fill(); } ctx.globalAlpha = 1; }
+  },
+  drawWave(ctx, z) {
+    const d = sign(z.vx), a = clamp((z.life - z.t) / 8, 0, 1) * clamp(z.t / 4, 0, 1); ctx.save(); ctx.globalAlpha = a; ctx.translate(z.x, GROUND_Y + 2); ctx.scale(d, 1);
+    for (const [x, w, h, c] of [[-26, 26, 30 + Math.sin(z.t) * 4, '#74849b'], [-6, 30, 48 + Math.cos(z.t * 1.3) * 5, '#98a7bb'], [18, 24, 34 + Math.sin(z.t * 1.7) * 5, '#c3cedb']]) { ctx.beginPath(); ctx.moveTo(x - w / 2, 0); ctx.lineTo(x + 6, -h); ctx.lineTo(x + w / 2 + 4, 0); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = OUTLINE; ctx.stroke(); } ctx.restore();
+  },
+  drawBeam(ctx, fr) {
+    const b = this.beam, v = this.v, bx = BOSS.X + v.lean * 32 + v.look * 16, by = BOSS.BASE - 238, on = b.on > 0;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (const s of [-1, 1]) { const x0 = bx + s * 46; if (on) for (const [w, c] of [[30, 'rgba(255,110,40,0.3)'], [16, 'rgba(255,190,70,0.65)'], [6 + Math.sin(fr) * 1.5, '#ffffff']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x0, by); ctx.lineTo(b.x + s * 6, GROUND_Y - 4); ctx.stroke(); } else { const r = 18 - b.on * 34, gr = ctx.createRadialGradient(x0, by, 2, x0, by, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, 'rgba(255,200,80,0.8)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x0, by, r, 0, TAU); ctx.fill(); } }
+    if (on) { const gr = ctx.createRadialGradient(b.x, GROUND_Y - 10, 4, b.x, GROUND_Y - 10, 74); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, 'rgba(255,200,80,0.85)'); gr.addColorStop(1, 'rgba(255,110,40,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(b.x, GROUND_Y - 10, 74, 56, 0, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  },
+});
+
+/** One long bar for the giant, and a small panel for everyone on the team. */
+HUD.prototype.drawBoss = function (ctx) {
+  const g = this.game, B = g.boss, fr = g.frame, n = g.F.length, v = this.bossBar || (this.bossBar = { hp: 0, tr: 0 });
+  v.hp += (B.hp - v.hp) * (v.hp < B.hp ? 0.045 : 0.3); v.tr = Math.max(v.hp, v.tr - B.max * 0.0022); if (v.tr < v.hp) v.tr = v.hp;
+  const x = 250, w = W - 500, y = 14, h = 20, k = clamp(v.hp / B.max, 0, 1), glow = BOSS_GLOW[B.phase - 1];
+  drawText(ctx, BOSS.name, x + 4, y + h + 20, { size: 18, align: 'left', fill: ['#ffffff', mixHex(glow, '#ffffff', 0.4)], lw: 5 });
+  roundRectPath(ctx, x - 5, y - 5, w + 10, h + 10, 12); ctx.fillStyle = OUTLINE; ctx.fill(); ctx.save(); roundRectPath(ctx, x, y, w, h, 8); ctx.clip(); ctx.fillStyle = '#2c3457'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w * clamp(v.tr / B.max, 0, 1), h);
+  const gr = ctx.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, mixHex(glow, '#ffffff', 0.5)); gr.addColorStop(0.5, glow); gr.addColorStop(1, mixHex(glow, '#14284b', 0.35)); ctx.fillStyle = gr; ctx.fillRect(x, y, w * k, h); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, y + 3, w * k, 4); ctx.restore();
+  ctx.fillStyle = OUTLINE; for (const p of [0.34, 0.67]) ctx.fillRect(x + w * p - 1.5, y, 3, h);
+  // how close he is to getting dizzy
+  const dz = B.act === 'dizzy' ? 1 : clamp(B.stag / B.stagMax, 0, 1), dw = 150, dx = x + w - dw; roundRectPath(ctx, dx - 3, y + h + 8, dw + 6, 13, 7); ctx.fillStyle = OUTLINE; ctx.fill(); if (dz > 0.02) { roundRectPath(ctx, dx, y + h + 11, dw * dz, 7, 3.5); ctx.fillStyle = B.act === 'dizzy' && (fr >> 2) % 2 ? '#ffffff' : '#ffe14d'; ctx.fill(); } drawText(ctx, 'DIZZY', dx - 9, y + h + 20, { size: 12, align: 'right', fill: '#ffe14d', lw: 3.5 });
+  // the clock
+  const secs = Math.max(0, Math.ceil(g.timer / 60)), low = secs <= 20 && g.phase === 'fight'; drawText(ctx, Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'), W / 2, y + h + 22, { size: 22 * (low ? 1 + 0.08 * Math.sin(fr * 0.3) : 1), italic: false, fill: low ? '#ff8a8a' : '#ffffff', lw: 5 });
+  const L = g.line; if (L && !g.banner) { const s = 0.7 + 0.3 * Ease.outBack(Math.min(1, L.t / 10)), size = 30; ctx.font = font(30); const wide = ctx.measureText(L.text).width, fit = Math.min(1, 500 / wide); ctx.save(); ctx.globalAlpha = clamp((L.dur - L.t) / 14, 0, 1); ctx.translate(W / 2, 92); ctx.scale(s, s); drawText(ctx, L.text, 0, 0, { size: size * fit, fill: ['#ffffff', L.color], lw: 7 }); ctx.restore(); }
+  const PW = 232, spots = [[8, 8], [W - 8 - PW, 8], [8, 68], [W - 8 - PW, 68]];
+  g.F.forEach((f, i) => {
+    const [px, py] = spots[i], mine = f === g.me, bx = px + 50, bw = PW - 58; ctx.save(); if (f.out) ctx.globalAlpha = 0.72;
+    roundRectPath(ctx, px, py, PW, 54, 14); ctx.fillStyle = 'rgba(27,31,59,0.82)'; ctx.fill(); ctx.lineWidth = mine ? 4 : 2.4; ctx.strokeStyle = mine ? '#ffe14d' : f.color; ctx.stroke();
+    ctx.save(); ctx.translate(px + 26, py + 27); ctx.scale(0.72, 0.72); this._portrait(ctx, 0, 0, Object.create(f, { side: { value: 0 } })); ctx.restore();
+    let size = 15; ctx.font = font(size, false, 800); const tw = ctx.measureText(f.tag).width; if (tw > bw) size *= bw / tw; drawText(ctx, f.tag, bx, py + 18, { size, italic: false, align: 'left', fill: '#ffffff', lw: 3.4 });
+    const hp = clamp(this.disp[i] / MAX_HP, 0, 1), tr = clamp(this.trail[i] / MAX_HP, 0, 1), weak = hp < 0.25 && (fr >> 3) % 2; roundRectPath(ctx, bx - 2, py + 23, bw + 4, 16, 5); ctx.fillStyle = OUTLINE; ctx.fill(); ctx.fillStyle = '#2c3457'; ctx.fillRect(bx, py + 25, bw, 12); ctx.fillStyle = '#ff5d73'; ctx.fillRect(bx, py + 25, bw * tr, 12);
+    const q = ctx.createLinearGradient(0, py + 25, 0, py + 37); q.addColorStop(0, weak ? '#ffb08a' : '#fff27a'); q.addColorStop(1, weak ? '#ff5a3c' : '#ffab1f'); ctx.fillStyle = q; ctx.fillRect(bx, py + 25, bw * hp, 12);
+    const m = this.meterDisp[i], cols = f.def.fx.meter; for (let s = 0; s < 2; s++) { const sx = bx + s * (bw / 2 + 1), sw = bw / 2 - 2, r = clamp((m - s * SPECIAL_COST) / SPECIAL_COST, 0, 1); ctx.fillStyle = this.denied[i] > 0 && (this.denied[i] >> 2) % 2 ? '#7a2a3a' : '#2c3457'; ctx.fillRect(sx, py + 42, sw, 6); ctx.fillStyle = r >= 1 && (fr >> 3) % 2 ? '#ffffff' : cols[r >= 1 ? 1 : 0]; ctx.fillRect(sx, py + 42, sw * r, 6); }
+    ctx.restore(); if (f.out) drawText(ctx, 'HELP!', px + PW / 2 + 22, py + 40, { size: 25, fill: ['#ffffff', '#ffb3c0', '#ff6b8a'], lw: 6 });
+  });
+  const f = g.me || g.F[0]; if (f && f.run > 1) { const px = 108, a = Math.min(1, f.runT / 16); ctx.save(); ctx.globalAlpha = a; drawText(ctx, String(f.run), px, 232, { size: 60, fill: ['#fff7b0', '#ffc21f', '#ff8a1f'], lw: 8, depth: 4 }); drawText(ctx, 'HITS!', px, 260, { size: 23, fill: ['#ffffff', '#bfe8ff'], lw: 6 }); drawText(ctx, f.runDmg + ' DMG', px, 282, { size: 15, fill: '#ffffff', lw: 4 }); ctx.restore(); }
+};
+Object.assign(Game.prototype, {
+  drawBossEnd(ctx) {
+    const t = this.phaseTime, k = Math.min(1, t / 20), s = 1.6 - 0.6 * Ease.outBack(Math.min(1, t / 14)), local = this.mode === 'boss'; ctx.fillStyle = `rgba(12,18,46,${(0.45 * k).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(W / 2, 150); ctx.scale(s, s); ctx.transform(1, 0, -0.1, 1, 0, 0); drawText(ctx, this.won ? 'GIANT DEFEATED!' : 'THE GIANT WINS', 0, 0, { size: 74, italic: false, fill: this.won ? ['#ffffff', '#fff2a3', '#ffc21f'] : ['#ffffff', '#cdeeff', '#59bdfc'], lw: 11, depth: 8 }); drawText(ctx, this.won ? (this.F.length > 1 ? 'WHAT A TEAM!' : 'WHAT A FIGHTER!') : 'ONE MORE TIME?', 0, 46, { size: 30, italic: false, fill: ['#ffffff', '#cdeeff', '#59bdfc'], lw: 7, depth: 4 }); ctx.restore();
+    const L = this.F.slice().sort((a, b) => b.dealt - a.dealt || a.side - b.side), all = L.reduce((q, f) => q + f.dealt, 0) || 1, w = 480, y0 = 222; ctx.save(); ctx.globalAlpha = k;
+    L.forEach((f, i) => { const y = y0 + i * 42; roundRectPath(ctx, W / 2 - w / 2, y, w, 36, 18); ctx.fillStyle = 'rgba(27,31,59,0.86)'; ctx.fill(); ctx.lineWidth = f === this.me ? 3.5 : 2; ctx.strokeStyle = f === this.me ? '#ffe14d' : f.color; ctx.stroke(); ctx.save(); ctx.translate(W / 2 - w / 2 + 22, y + 18); ctx.scale(0.5, 0.5); this.hud._portrait(ctx, 0, 0, Object.create(f, { side: { value: 0 } })); ctx.restore(); drawText(ctx, f.tag, W / 2 - w / 2 + 46, y + 24, { size: 17, italic: false, align: 'left', fill: '#ffffff', lw: 3.5 }); drawText(ctx, Math.round((f.dealt / all) * 100) + '% of the hits' + (f.saves ? '  ·  helped ' + f.saves + '×' : ''), W / 2 + w / 2 - 18, y + 24, { size: 15, italic: false, align: 'right', fill: '#ffe58a', lw: 3.5 }); });
+    ctx.restore(); if (local && t >= 40) this.drawMenuItems(ctx, 'end', this.endItems(), this.menuIndex, 262 + L.length * 42, 190, true);
+  },
+});
 
 /* ---------------------------------------------------------------------
  * BOOT
@@ -8222,29 +8956,34 @@ function onlineSky(g) {
   SNSOnline.init({ id: 'sky', paint,
     start(R, i) {
       const pl = i.players, n = pl.length, me = pl.findIndex((p) => p.id === i.me), same = SNSOnline.same(i.seed), c = pl.map(() => new NetController()), q = [], pad = new KeyboardController(g.input, KEYMAP_SOLO), out = pl.map(() => 0); let done = 0;
-      const defs = pl.map((p) => defOf(p.n, p.c, p.pk)), team = pl.map((p, k) => (i.teams ? p.tm : k)), stage = STAGE_BY_ID[i.set.st] || STAGES[i.seed % STAGES.length];
-      g.dprCap = n > 2 ? 1.5 : 2; g.resize();
+      const boss = i.set.mode === 'boss' ? i.set.bl || 2 : 0, defs = pl.map((p) => defOf(p.n, p.c, p.pk)), team = pl.map((p, k) => (boss ? 0 : i.teams ? p.tm : k)), stage = STAGE_BY_ID[i.set.st] || STAGES[i.seed % STAGES.length];
+      g.dprCap = n > 2 || boss ? 1.5 : 2; g.resize();
       g.sfx = new Proxy(sfx, { get: (o, k) => (typeof o[k] === 'function' ? (...a) => { q.push([k, a]); } : o[k]), set: (o, k, v) => { o[k] = v; return true; } });
-      same(() => { g.frame = 0; g.setupNet({ defs, team, tags: pl.map((p) => p.n), me, need: i.set.rd, teams: i.teams, stage }); g.F.forEach((f, k) => { f.controller = c[k]; f.meter = 0; }); });
-      const fk = ['x', 'y', 'vx', 'vy', 'hp', 'meter', 'facing'], sy = SNSOnline.sync(() => [[g, ['timer', 'phase', 'phaseTime', 'round']], [g.wins, g.wins.map((_, k) => k)], ...g.F.map((f) => [f, fk])]);
-      const end = (order, title) => { if (done) return; done = 1; if (i.host) R.finish(order, title); };
-      const lock = SNSOnline.lock({ n, me, ids: pl.map((p) => p.id), names: pl.map((p) => p.n), ow: i.ow, send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
+      same(() => { g.frame = 0; g.setupNet({ defs, team, tags: pl.map((p) => p.n), me, need: boss ? 1 : i.set.rd, teams: !boss && i.teams, stage, boss }); g.F.forEach((f, k) => { f.controller = c[k]; f.meter = 0; }); });
+      const fk = ['x', 'y', 'vx', 'vy', 'hp', 'meter', 'facing'], sy = SNSOnline.sync(() => [[g, ['timer', 'phase', 'phaseTime', 'round']], [g.wins, g.wins.map((_, k) => k)], ...g.F.map((f) => [f, fk]), ...(g.boss ? [[g.boss, ['hp', 'stag', 'rise']], ...g.boss.hands.map((h) => [h, ['x', 'y']])] : [])]);
+      const end = (order, title, x) => { if (done) return; done = 1; if (i.host) R.finish(order, title, x); };
+      const lock = SNSOnline.lock({ n, me, id: i.me, ids: pl.map((p) => p.id), names: pl.map((p) => p.n), ow: i.ow, send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
         sample() { if (g.touch) g.touch.sync(); pad.update(); let b = 0; ACTIONS.forEach((a, k) => { if (pad.held[a]) b |= 1 << k; if (pad.pressed[a]) b |= 1 << (k + 8); }); g.input.endFrame(); return b; },
         step(a) {
-          for (let k = 0; k < n; k++) { c[k].bits = a[k]; if (!out[k] && lock.gone(k)) { out[k] = 1; if (n > 2) same(() => { g.F[k].controller = new AIController(g, g.F[k], 1); }); } }
+          for (let k = 0; k < n; k++) { c[k].bits = a[k]; if (!out[k] && lock.gone(k)) { out[k] = 1; if (boss) same(() => { g.F[k].controller = new BossAlly(g, g.F[k], 1); }); else if (n > 2) same(() => { g.F[k].controller = new AIController(g, g.F[k], 1); }); } }
           const keep = g.input.pressed; g.input.pressed = new Set(); g.paused = false; same(() => Game.prototype.update.call(g)); g.input.pressed = keep;
+          if (lock.quiet && lock.quiet()) q.length = 0;
           while (q.length) { const [k, x] = q.shift(); try { sfx[k](...x); } catch (e) {} }
-          const left = pl.filter((p, k) => !out[k]); if (left.length === 1) return end([{ id: left[0].id, n: left[0].n, s: T('Still standing!', 'Bertahan sampai akhir!') }, ...pl.filter((p) => p !== left[0]).map((p) => ({ id: p.id, n: p.n, s: T('Left the match', 'Keluar') }))], left[0].n + T(' wins!', ' menang!'));
-          if (g.phase === 'matchEnd' && g.phaseTime > 130) {
+          const left = pl.filter((p, k) => !out[k]); if (!boss && left.length === 1) return end([{ id: left[0].id, n: left[0].n, s: T('Still standing!', 'Bertahan sampai akhir!') }, ...pl.filter((p) => p !== left[0]).map((p) => ({ id: p.id, n: p.n, s: T('Left the match', 'Keluar') }))], left[0].n + T(' wins!', ' menang!'));
+          if (boss && g.phase === 'matchEnd' && g.phaseTime > 170) {
+            const all = g.F.reduce((s, f) => s + f.dealt, 0) || 1, l = pl.map((p, k) => ({ p, k, f: g.F[k] })).sort((x, y) => y.f.dealt - x.f.dealt || x.k - y.k);
+            return end(l.map(({ p, f }) => ({ id: p.id, n: p.n, r: 1, s: Math.round((f.dealt / all) * 100) + T('% of the hits', '% serangan') + (f.saves ? T(', helped ', ', menolong ') + f.saves + '×' : '') })), g.won ? T('The giant is defeated!', 'Raksasa berhasil dikalahkan!') : T('The giant wins this time', 'Raksasa menang kali ini'), { co: 1, win: g.won ? 1 : 0 });
+          }
+          if (!boss && g.phase === 'matchEnd' && g.phaseTime > 130) {
             const w = g.matchWinner, l = pl.map((p, k) => ({ id: p.id, n: p.n, k, f: g.F[k], w: g.wins[team[k]] })).sort((x, y) => (y.f.team === w) - (x.f.team === w) || y.w - x.w || y.f.kos - x.f.kos || y.f.dealt - x.f.dealt || x.k - y.k);
             const rd = (v) => v + T(v === 1 ? ' round' : ' rounds', ' ronde');
-            end(l.map((x) => ({ id: x.id, n: x.n, r: i.teams ? (x.f.team === w ? 1 : 2) : 0, s: rd(x.w) + (n > 2 ? ', ' + x.f.kos + ' KO' : '') })), w < 0 ? T('A draw!', 'Seri!') : pl.filter((p, k) => team[k] === w).map((p) => p.n).join(' & ') + (i.teams ? T(' win!', ' menang!') : T(' wins!', ' menang!')));
+            end(l.map((x) => ({ id: x.id, n: x.n, r: w < 0 ? 1 : i.teams ? (x.f.team === w ? 1 : 2) : 0, s: rd(x.w) + (n > 2 ? ', ' + x.f.kos + ' KO' : '') })), w < 0 ? T('A draw!', 'Seri!') : pl.filter((p, k) => team[k] === w).map((p) => p.n).join(' & ') + (i.teams ? T(' win!', ' menang!') : T(' wins!', ' menang!')));
           } } });
-      g.paused = false; g.net = net = { lock }; window.__skynet = net;
+      g.paused = false; g.watching = me < 0; g.net = net = { lock }; window.__skynet = net;
     },
     fast(id, o) { if (net) net.lock.recv(id, o); },
     players(l) { if (net) l.forEach((p, k) => { if (!p.on) net.lock.left(k); }); },
-    stop() { if (net) net.lock.stop(); g.net = net = null; g.sfx = sfx; g.dprCap = 2; g.clearNet(); g.enterTitle(); g.resize(); } });
+    stop() { if (net) net.lock.stop(); g.net = net = null; g.watching = false; g.sfx = sfx; g.dprCap = 2; g.clearNet(); g.enterTitle(); g.resize(); } });
   const b = SNSOnline.button('position:fixed;z-index:50;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))'); document.body.appendChild(b);
   setInterval(() => { b.hidden = g.phase !== 'title'; }, 250);
 }

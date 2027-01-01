@@ -3480,7 +3480,7 @@ if (window.SNSOnline) {
   let net = null; const T = SNSOnline.t, TAG = [['#2f7bff', '#0f9bbd'], ['#ff4757', '#d97800']];
   class OnlineScene extends MatchScene {
     setPause() {} autoPause() {} quit() {} pointerDown() {}
-    touchMode() { return 'solo'; }   // one set of buttons per phone: move with the left thumb, jump, kick and super with the right
+    touchMode() { return net && net.look ? null : 'solo'; }   // one set of buttons per phone: move with the left thumb, jump, kick and super with the right
     update(dt) { this.t += dt; if (!net) return; applyHuman(net.pad, 0, true); net.lock.tick(dt); if (net) net.watch(this.match); }
     draw(c) { const m = this.match; m.draw(c, Game.dt); m.drawHUD(c); m.drawBanners(c); }
   }
@@ -3494,15 +3494,15 @@ if (window.SNSOnline) {
       const cfg = { teams, roster, diff: [1, 1], buddyDiff: 1, duration: i.set.dur, solo: true, format: size === 2 ? '2v2' : '1v1', onEnd() {} };
       Sound.stopAmb(); let sc; same(() => { sc = new OnlineScene(cfg); });
       const m = sc.match, q = [], hum = pl.map((p, k) => m.players.find((o) => o.ctrl === 'p' + (k + 1)));
-      hum.forEach((p, k) => { p.label = pl[k].n.toUpperCase(); netTags[p.label] = TAG[p.side][p.slot]; }); m.mine = hum[me];
+      hum.forEach((p, k) => { p.label = pl[k].n.toUpperCase(); netTags[p.label] = TAG[p.side][p.slot]; }); m.mine = hum[me] || {};   // somebody who only watches has no player
       if (teams[0] === teams[1]) m.players.forEach((p) => { if (p.side) { p.look = p.slot ? p.team.look : p.team.look2; p.number = p.slot ? p.team.number : p.team.number2; } }); // same club on both sides: at least different faces
       m.sfx = (...a) => { q.push(a); };
-      const os = m.step.bind(m); m.step = (dt) => { same(() => os(dt)); while (q.length) { const a = q.shift(); try { Sound[a[0]](a[1], a[2]); } catch (e) {} } };
+      const os = m.step.bind(m); m.step = (dt) => { same(() => os(dt)); if (lock.quiet && lock.quiet()) q.length = 0; while (q.length) { const a = q.shift(); try { Sound[a[0]](a[1], a[2]); } catch (e) {} } };
       const pk = ['x', 'y', 'vx', 'vy', 'power', 'facing', 'stunT', 'slideT', 'kickT'], sy = SNSOnline.sync(() => [[m, ['state', 'stateT', 'timeLeft', 'golden']], [m.score, [0, 1]], [m.ball, ['x', 'y', 'vx', 'vy', 'held']], ...m.players.map((p) => [p, pk])]);
       const put = (p, b) => { const o = p.inp; o.left = !!(b & 1); o.right = !!(b & 2); o.jump = !!(b & 4); if (b & 8) o.jumpP = true; if (b & 16) o.kickP = true; if (b & 32) o.supP = true; };
       const out = pl.map(() => 0); let done = 0;
       const end = (order, title) => { if (done) return; done = 1; if (i.host) R.finish(order, title); };
-      const lock = SNSOnline.lock({ n, me, ids: pl.map((p) => p.id), names: pl.map((p) => p.n), ow: i.ow, send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
+      const lock = SNSOnline.lock({ n, me, id: i.me, ids: pl.map((p) => p.id), names: pl.map((p) => p.n), ow: i.ow, send: (o) => R.fast(o), snap: sy.snap, fix: sy.fix,
         sample() { const o = pad.inp, b = (o.left ? 1 : 0) | (o.right ? 2 : 0) | (o.jump ? 4 : 0) | (o.jumpP ? 8 : 0) | (o.kickP ? 16 : 0) | (o.supP ? 32 : 0); o.jumpP = o.kickP = o.supP = false; return b; },
         step(a) {
           for (let k = 0; k < n; k++) {
@@ -3514,7 +3514,7 @@ if (window.SNSOnline) {
           m.update(1 / 60);
           const left = pl.filter((p, k) => !out[k]); if (left.length === 1) end([{ id: left[0].id, n: left[0].n, s: T('Still standing!', 'Bertahan sampai akhir!') }, ...pl.filter((p) => p !== left[0]).map((p) => ({ id: p.id, n: p.n, s: T('Left the match', 'Keluar') }))], left[0].n + T(' wins!', ' menang!'));
         } });
-      net = { R, pad, lock, watch(mm) {
+      net = { R, pad, lock, look: me < 0, watch(mm) {
         if (!mm.finished || done) return; Sound.stopAmb();
         const r = mm.result(), w = r.winner === 1 ? 1 : 0, row = (s) => pl.filter((p, k) => side[k] === s).map((p) => ({ id: p.id, n: p.n, r: s === w ? 1 : 2, s: teams[s].name + ' ' + r.score[s] }));
         end([...row(w), ...row(1 - w)], (size === 2 && n > 2 ? teams[w].name : pl[side.indexOf(w)].n) + T(' wins ', ' menang ') + r.score[w] + '-' + r.score[1 - w] + '!');

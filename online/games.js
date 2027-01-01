@@ -10,36 +10,40 @@ const GLOWS=[["none","Off",null],["cyan","Cyan","#00e5ff"],["magenta","Magenta",
 const CLUBS=[["voltrex","VOLTREX","#2459d6","#0d2c7a"],["doublerex","DOUBLE REX","#5fa327","#2c5a0c"],["blackrouve","BLACK ROUVE","#4a4a55","#17171c"],["boround","BOROUND","#d99a10","#1c7a30"],["srf","SRF FC","#d62b3a","#8c1322"],["pxg","PXG","#2c3fb5","#141d5c"],["milano","MILANO FC","#1d97a8","#0c5561"],["munich","MUNICH FC","#d7303a","#1f2c8c"]];
 const club={k:'cl',kind:'club',label:['Choose your club','Pilih klubmu'],opts:CLUBS.map(c=>[c[0],c[1]])};
 const G=[
-{id:'quiz',file:'snskazoku-quiz.html',name:'SNSKAZOKU Quiz',min:2,max:12,late:1,about:['Answer fast, score high','Jawab cepat, poin besar'],
+{id:'quiz',file:'snskazoku-quiz.html',name:'SNSKAZOKU Quiz',min:2,max:12,late:1,duel:1,about:['Answer fast, score high','Jawab cepat, poin besar'],
  sets:[{k:'lv',label:['Level','Tingkat soal'],opts:[[1,['Grades 1–3','Kelas 1–3']],[2,['Grades 4–6','Kelas 4–6']],[3,['Secondary and up','SMP ke atas']]],def:2},
   {k:'lang',label:['Question language','Bahasa soal'],opts:[[0,'Indonesia'],[1,'Melayu'],[2,'English']],def:0},
   {k:'cats',many:1,label:['Topics','Kategori'],opts:[['u',['General','Umum']],['s',['Science','Sains']],['m',['Maths','Matematika']],['i','Islam'],['b',['Football','Sepak bola']],['x',['My own questions','Soal sendiri']]],def:['u','s','m','i','b']},
   {k:'n',label:['Questions','Jumlah soal'],opts:[[5,'5'],[10,'10'],[15,'15'],[20,'20']],def:10},
   {k:'sec',label:['Time per question','Waktu per soal'],opts:[[10,['10 sec','10 detik']],[20,['20 sec','20 detik']],[30,['30 sec','30 detik']]],def:20}]},
-{id:'turbo',file:'turbo-rush.html',name:'Turbo Rush',min:2,max:6,wide:1,about:['Race side by side','Balapan bersama'],
+{id:'turbo',file:'turbo-rush.html',name:'Turbo Rush',min:2,max:6,wide:1,duel:1,about:['Race side by side','Balapan bersama'],
  sets:[{k:'map',label:['Track','Lintasan'],group:1,opts:[[0,['Surprise track','Lintasan acak']],...MAPS.map(m=>[m[0],m[1],m[2]])],def:0},
   {k:'lv',label:['Traffic','Lalu lintas'],opts:[[2,['Light','Sepi']],[6,['Normal','Sedang']],[17,['Busy','Ramai']]],def:6},
   {k:'pw',label:['Car speed','Kecepatan mobil'],opts:[['same',['Fair: all equal','Adil: semua sama']],['own',['Each car is different','Tiap mobil berbeda']]],def:'same'}],
  pick:[{k:'b',kind:'car',label:['Choose your car','Pilih mobilmu'],opts:CARS.map(c=>[c[0],c[1],c[2]])},{k:'p',kind:'color',label:['Paint','Warna'],opts:PAINTS},{k:'g',kind:'color',label:['Lights underneath','Lampu bawah'],opts:GLOWS,def:'cyan'}]},
-{id:'sky',file:'sky-jade-fighters.html',name:'SKY × JADE',min:2,max:4,wide:1,about:['Fight 1 vs 1, or up to 4 at once','Bertarung 1 lawan 1, atau 4 sekaligus'],
- sets:[{k:'mode',label:['With 3 or 4 players','Kalau 3 atau 4 pemain'],opts:[['ffa',['Everyone for themselves','Semua lawan semua']],['team',['2 vs 2 teams','Tim 2 lawan 2']]],def:'ffa'},
-  {k:'rd',label:['Rounds to win','Ronde untuk menang'],opts:[[1,'1'],[2,'2'],[3,'3']],def:2},
+{id:'sky',file:'sky-jade-fighters.html',name:'SKY × JADE',min:2,max:4,wide:1,duel:1,watch:1,about:['Fight each other, or all together against the giant','Saling bertarung, atau bersama lawan raksasa'],
+ sets:[{k:'mode',kind:'mode',label:['Kind of fight','Jenis pertarungan'],opts:[['ffa',['Against each other','Saling melawan']],['boss',['Together against the giant','Bersama lawan raksasa']],['team',['2 vs 2 (4 players)','2 lawan 2 (4 pemain)']]],def:'ffa'},
+  {k:'bl',when:s=>s.mode==='boss',label:['How strong is the giant?','Seberapa kuat raksasanya?'],opts:[[1,['Easy','Mudah']],[2,['Normal','Normal']],[3,['Hard','Sulit']]],def:2},
+  {k:'rd',when:s=>s.mode!=='boss',label:['Rounds to win','Ronde untuk menang'],opts:[[1,'1'],[2,'2'],[3,'3']],def:2},
   {k:'st',kind:'stage',label:['Arena','Arena'],opts:[['acak',['Surprise','Acak']],...STAGES],def:'acak'}],
  teams:(s,n)=>s.mode==='team'&&n===4,
  pick:[{k:'ch',kind:'fighter',label:['Choose your fighter','Pilih petarungmu'],opts:[['me',['My character','Karakterku']],...FIGHTERS.map(f=>[f[0],f[1]])],def:'me'},
   {k:'fs',kind:'chips',when:p=>p.ch==='me',label:['My character fights like','Karakterku bertarung seperti'],opts:FIGHTERS.map(f=>[f[0],f[1]])}]},
-{id:'nsl',file:'nsl-super-strikers.html',name:'Nusantara Super League',min:2,max:4,wide:1,about:['Big-head football, 2 to 4 players','Sepak bola kepala besar, 2 sampai 4 pemain'],
+{id:'nsl',file:'nsl-super-strikers.html',name:'Nusantara Super League',min:2,max:4,wide:1,duel:1,watch:1,about:['Big-head football, 2 to 4 players','Sepak bola kepala besar, 2 sampai 4 pemain'],
  sets:[{k:'dur',label:['Match time','Lama pertandingan'],opts:[[60,['60 sec','60 detik']],[90,['90 sec','90 detik']],[120,['120 sec','120 detik']]],def:90},
   {k:'fmt',label:['With 2 players','Kalau 2 pemain'],opts:[['1v1',['1 vs 1','1 lawan 1']],['2v2',['2 vs 2 with computer friends','2 lawan 2 dibantu komputer']]],def:'1v1'}],
  teams:(s,n)=>n>2,pick:[club]},
 {id:'board',file:'pulau-shs.html',name:'SNSKAZOKU Board Game',min:2,max:5,late:1,about:['Travel the islands, build and vote','Keliling pulau, membangun, dan voting'],sets:[]},
-{id:'puzzle',file:'puzzle-picnic.html',name:'Puzzle picnic',min:2,max:8,late:1,about:['Same picture, who is fastest?','Gambar sama, siapa tercepat?'],
+{id:'puzzle',file:'puzzle-picnic.html',name:'Puzzle picnic',min:2,max:8,late:1,duel:1,about:['Same picture, who is fastest?','Gambar sama, siapa tercepat?'],
  sets:[{k:'m',label:['Puzzle','Permainan'],opts:[['diff',['Find the differences','Cari perbedaan']],['maze',['Labyrinth','Labirin']],['find',['Find them all','Cari semuanya']]],def:'diff'},
   {k:'lv',label:['Level','Tingkat'],opts:[[1,['Easy','Mudah']],[2,['Medium','Sedang']],[3,['Hard','Sulit']]],def:1}]},
-{id:'cards',file:'nsl-adu-kartu.html',name:'Adu Kartu NSL',min:2,max:2,late:1,about:['Card duel, higher number scores','Duel kartu, angka besar mencetak gol'],sets:[],pick:[club]}];
+{id:'cards',file:'nsl-adu-kartu.html',name:'Adu Kartu NSL',min:2,max:2,late:1,duel:1,about:['Card duel, higher number scores','Duel kartu, angka besar mencetak gol'],sets:[],pick:[club]}];
 const SHORT={quiz:'Quiz',nsl:'NSL',board:['Board Game','Board Game'],puzzle:'Puzzle',cards:['Cards','Kartu']};
 for(const g of G){g.short=SHORT[g.id]||g.name;g.cover='online/img/cover-'+g.id+'.webp';for(const s of g.sets)if(s.def===undefined)s.def=s.opts[0][0];for(const p of g.pick||[])if(p.def===undefined)p.def=p.opts[0][0]}
-const by=Object.fromEntries(G.map(g=>[g.id,g])),ok=(d,v)=>d.opts.some(o=>o[0]===v);
+/* the tournament is set up like a table, but its matches are ordinary matches of the other games */
+const CUP={id:'cup',cup:1,file:'',name:['Knockout tournament','Turnamen gugur'],short:['Tournament','Turnamen'],min:3,max:8,about:['3 to 8 players, one against one, one winner','3 sampai 8 pemain, satu lawan satu, satu juara'],
+ sets:[{k:'gm',kind:'cover',label:['Every match is','Setiap pertandingan'],opts:[['mix',['A different game every round','Beda game tiap babak']],...['sky','nsl','turbo','puzzle','cards','quiz'].map(i=>[i,G.find(g=>g.id===i).name])],def:'sky'}]};
+const by=Object.fromEntries([...G,CUP].map(g=>[g.id,g])),ok=(d,v)=>d.opts.some(o=>o[0]===v);
 /* only ever keep choices that exist */
 const fix=(list,o)=>{const r={};for(const d of list||[]){const v=o&&o[d.k];r[d.k]=d.many?(Array.isArray(v)&&v.some(x=>ok(d,x))?d.opts.map(x=>x[0]).filter(x=>v.includes(x)):[...d.def]):ok(d,v)?v:d.def}return r};
 return{list:G,by,fix,FIGHTERS,STAGES,MAPS,CARS,PAINTS,GLOWS,CLUBS}})();

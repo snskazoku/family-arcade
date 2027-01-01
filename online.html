@@ -11,7 +11,7 @@
 <link rel="preload" href="online/baloo2-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="online/hub.css">
 </head>
-<body class="solo">
+<body class="solo" data-v="3" data-h="db421937">
 <header id="top" hidden></header>
 <main id="view"></main>
 <section id="chat" aria-labelledby="ch2" hidden>
@@ -25,13 +25,14 @@
   <div id="slot"></div>
   <div id="load" hidden></div>
   <div id="bub" role="status"></div>
-  <button id="pill" type="button" data-a="drawer" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><b id="un" hidden></b></button>
+  <button id="pill" type="button" data-a="drawer" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><b id="un" hidden></b><span id="wl" hidden></span></button>
 </div>
 <div id="toast" role="status"></div>
 <dialog id="sheet"></dialog>
 <script src="online/avatar.js"></script>
 <script src="online/games.js"></script>
 <script src="online/party.js"></script>
+<script src="online/score.js"></script>
 <script src="online/hub.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>
