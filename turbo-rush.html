@@ -446,7 +446,7 @@ claude-share{display:inline-flex;--claude-height:44px;--claude-radius:12px;--cla
 <script>
 (function(){
   var urls=["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js","https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js","https://unpkg.com/three@0.128.0/build/three.min.js"],i=0,msg=document.getElementById('loadMsg');
-  function fail(e){msg.textContent='Something went wrong starting the game. Reload the page to try again.';console.error(e);}
+  function fail(e){msg.textContent=/webgl/i.test(String(e))?'This browser cannot show 3D. Open the game in Chrome or Safari, or try another device.':'Something went wrong starting the game. Reload the page to try again.';console.error(e);}
   function next(){
     if(window.THREE){try{window.__boot();}catch(e){fail(e);}return;}
     if(i>=urls.length){msg.textContent='Could not load the 3D engine. Check your connection, then reload.';return;}
@@ -2426,7 +2426,7 @@ class Race {
       bossR.s = gs - 6; bossR.x = -W * 0.2; player.s = gs - 16; player.x = W * 0.2;
     } else {
       const rng = mulberry32(this.level * 7919 + this.map.id), arh = this.map.theme.id === 'arh', names = arh ? ['Afnan', 'Junes', 'Hiyori'] : AI_NAMES.slice().sort(() => rng() - 0.5);
-      const bodies = ['tuner', 'buggy', 'muscle', 'exotic', 'wedge', 'formula'], paints = PAINTS.filter(p => !p.boss && p.fin !== 'shift' && brightOf(p.hex) > (this.look.night ? 88 : 60));   // no black car on a black road
+      const bodies = ['tuner', 'buggy', 'muscle', 'exotic', 'wedge', 'formula'], paints = PAINTS.filter(p => !p.boss && p.fin !== 'shift' && p.id !== pc.paint && brightOf(p.hex) > (this.look.night ? 88 : 60));   // no black car on a black road, and none that looks like yours
       const grid = [[gs - 6, -0.2], [gs - 6, 0.2], [gs - 16, -0.2]];
       for (let i = 0; i < 3; i++) {
         const cfg = { body: bodies[Math.floor(rng() * (this.level < 6 ? 3 : bodies.length))], paint: pick(rng, paints).id, glow: pick(rng, GLOWS.filter(x => x.hex && !x.boss && !x.rainbow)).id, glowMode: rng() < 0.5 ? 'pulse' : 'static', wheel: pick(rng, ['sport', 'dish', 'mesh', 'turbine', 'neon']), sticker: arh ? ['afnan', 'junes', 'agent'][i] : 'none' };
