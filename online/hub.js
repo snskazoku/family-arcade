@@ -146,7 +146,7 @@ const isHere=d=>{const l=all().filter(m=>m.d===d),m=l.find(inCup);return m?(m.aw
 const open=B=>B.rounds.flat().filter(m=>!m.bye&&m.w===undefined&&m.a!==undefined&&m.b!==undefined),myMatch=B=>open(B).find(m=>cup.pl[m.a].d===P.self.d||cup.pl[m.b].d===P.self.d),matchTable=m=>m.g+'.'+(50+m.r*10+m.i);
 const roundName=(r,n)=>[tr('Final','Final'),n-1-r===1&&tr('Semi-final','Semifinal'),tr('First round','Babak pertama')][Math.min(2,n-1-r)];
 function walkover(m,w){const l=w===m.a?m.b:m.a;if(book.add({k:cup.id+'.'+m.r+'.'+m.i+'.w',g:m.g,t:Date.now()/1000|0,r:[[cup.pl[w].d,0,1],[cup.pl[l].d,0,0]],w:1}))scored()}
-function playMatch(){const m=cup&&myMatch(bracket(cup,book));if(!m||run)return;const g=S.by[m.g],id=matchTable(m);choose(g,tables().get(id)?.seats||[]);lastSet=S.fix(g.sets,{...(cup.gs.length===1?cup.set:{dur:60,rd:1,n:5}),mode:'ffa',fmt:'1v1'});pod=null;
+function playMatch(){const m=cup&&myMatch(bracket(cup,book));if(!m||run)return;const g=S.by[m.g],id=matchTable(m);choose(g,tables().get(id)?.seats||[]);lastSet=S.fix(g.sets,{...(cup.gs.length===1?cup.set:{dur:60,rd:1,n:5,lp:2}),mode:'ffa',fmt:'1v1'});pod=null;
  P.set({tb:id,st:cup.pl[m.a].d===P.self.d?1:2,r:0,pk:pick,tm:null,in:'',go:0,end:0,set:lastSet});frameFor(g);view='table';render();$('view').scrollTop=0}
 /* the end of a tournament, and players who have gone */
 function cupCheck(){if(!cup||!book)return;const B=bracket(cup,book);if(B.champ===undefined||cup.done||run)return;cup.done=1;const pl=places(cup,B),a=award(pl,{cup:1});

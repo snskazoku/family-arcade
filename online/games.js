@@ -18,6 +18,7 @@ const G=[
   {k:'sec',label:['Time per question','Waktu per soal'],opts:[[10,['10 sec','10 detik']],[20,['20 sec','20 detik']],[30,['30 sec','30 detik']]],def:20}]},
 {id:'turbo',file:'turbo-rush.html',name:'Turbo Rush',min:2,max:6,wide:1,duel:1,about:['Race side by side','Balapan bersama'],
  sets:[{k:'map',label:['Track','Lintasan'],group:1,opts:[[0,['Surprise track','Lintasan acak']],...MAPS.map(m=>[m[0],m[1],m[2]])],def:0},
+  {k:'lp',label:['Laps','Putaran'],opts:[[1,'1'],[2,'2'],[3,'3'],[5,'5']],def:3},
   {k:'lv',label:['Traffic','Lalu lintas'],opts:[[2,['Light','Sepi']],[6,['Normal','Sedang']],[17,['Busy','Ramai']]],def:6},
   {k:'pw',label:['Car speed','Kecepatan mobil'],opts:[['same',['Fair: all equal','Adil: semua sama']],['own',['Each car is different','Tiap mobil berbeda']]],def:'same'}],
  pick:[{k:'b',kind:'car',label:['Choose your car','Pilih mobilmu'],opts:CARS.map(c=>[c[0],c[1],c[2]])},{k:'p',kind:'color',label:['Paint','Warna'],opts:PAINTS},{k:'g',kind:'color',label:['Lights underneath','Lampu bawah'],opts:GLOWS,def:'cyan'}]},
