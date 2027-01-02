@@ -25,7 +25,8 @@
   faces:function(l,cb,mood){var A=S.avatar();if(!A)return l.map(function(){return''});mood=mood||'biasa';var r=l.map(function(p){return A.url(p.c,mood,A.FACE,'#9ED8F0')});l.forEach(function(p,k){A.png(p.c,mood,A.FACE,144,144,'#9ED8F0').then(function(u){r[k]=u;if(cb)cb(k,u)},function(){})});return r},
   init:function(c){C=c;var st=c.start,sp=c.stop;c.start=function(R,i){rest(false);S.R=R;S.lang=i.lang||S.lang;st(R,i)};c.stop=function(){S.note('');try{if(sp)sp()}finally{S.R=null;rt=setTimeout(rest,300,true)}};
    if(hub){doc.documentElement.classList.add('in-room');doc.head.appendChild(el('style','','#fa-home,#sns-online-btn{display:none!important}'));rt=setTimeout(rest,1500,true);hub.attach(window,c)}return S},
-  open:function(){location.href='online.html#'+(C?C.id:'')},
+  /* a downloaded copy of a game opens the room on the website */
+  open:function(){location.href=(/^https?:$/.test(location.protocol)?'':'https://snskazoku.github.io/family-arcade/')+'online.html#'+(C?C.id:'')},
   button:function(css,cls,txt){var b=el('button',css||'',txt||S.t('Play online','Main online'));b.type='button';b.id='sns-online-btn';if(cls)b.className=cls;b.addEventListener('click',function(e){e.stopPropagation();S.open()});return b},
   note:function(t){if(!note){if(!t)return;note=el('div','position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483500;background:#14284B;color:#fff;font:700 18px/1.3 "Baloo 2",system-ui,sans-serif;padding:10px 18px;border-radius:18px;pointer-events:none;text-align:center;width:max-content;max-width:86vw');note.setAttribute('role','status');doc.body.appendChild(note)}if(note.textContent!==t)note.textContent=t;note.style.display=t?'block':'none'},
   /* random numbers and maths that come out exactly the same on every phone */

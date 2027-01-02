@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- Written by tools/release.py from the files in tools/room/. Change those, then run: python3 tools/release.py -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<title>Play online · SNSKAZOKU Arcade</title>
+<meta name="description" content="One room for all our games: share the code, chat, then play together from different phones.">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14284B">
+<link rel="preload" href="online/baloo2-700.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{CSS}}</style>
+</head>
+<body class="solo" data-v="{{NUMBER}}" data-h="{{MARK}}">
+<header id="top" hidden></header>
+<main id="view"><p class="open" role="status">Opening the room…</p></main>
+<section id="chat" aria-labelledby="ch2" hidden>
+  <button id="cx" class="ch" data-a="chatx" type="button"><span id="ch2">Chat</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+  <ul id="log" aria-live="polite"></ul>
+  <div id="qk"></div>
+  <form id="cf"><input id="ct" aria-labelledby="ch2" maxlength="140" autocomplete="off" enterkeyhint="send"><button class="btn rose" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 15-3-6z"/></svg></button></form>
+  <button id="leave" type="button" class="btn pale" data-a="quit" hidden></button>
+</section>
+<div id="stage">
+  <div id="slot"></div>
+  <div id="load" hidden></div>
+  <div id="bub" role="status"></div>
+  <button id="pill" type="button" data-a="drawer" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><b id="un" hidden></b><span id="wl" hidden></span></button>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="sheet"></dialog>
+{{JS}}
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
+</body>
+</html>

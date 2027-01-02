@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="arcade-v" content="4f098b0101">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SNSKAZOKU Arcade</title>
 <meta name="description" content="Games we made at home. Play right here, or install the arcade and play without internet.">
@@ -125,6 +125,7 @@ details li{margin:6px 0}
   </header>
 
   <div class="bar">
+    <button id="fresh" class="install" type="button" hidden>New version: tap to open</button>
     <button id="installBtn" class="install" type="button" hidden>
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Install app
@@ -368,10 +369,37 @@ details li{margin:6px 0}
 
   // Offline: save every game on this device after the first visit
   var pill = document.getElementById('offline'), txt = document.getElementById('offlineText');
-  var GAMES = ['arh-city-pixel.html', 'sky-jade-fighters.html', 'salon-kuku-ceria.html', 'turbo-rush.html', 'supermarket-mekri.html', 'nsl-super-strikers.html', 'rak-komik-shs.html', 'puzzle-picnic.html', 'penang-trip.html', 'pulau-shs.html', 'nsl-card-maker.html', 'snskazoku-quiz.html', 'nsl-adu-kartu.html', 'online.html', 'online/hub.js'];
+  var GAMES = ['arh-city-pixel.html', 'sky-jade-fighters.html', 'salon-kuku-ceria.html', 'turbo-rush.html', 'supermarket-mekri.html', 'nsl-super-strikers.html', 'rak-komik-shs.html', 'puzzle-picnic.html', 'penang-trip.html', 'pulau-shs.html', 'nsl-card-maker.html', 'snskazoku-quiz.html', 'nsl-adu-kartu.html', 'online.html'];
   if (!('serviceWorker' in navigator) || !window.caches || !/^https?:$/.test(location.protocol)) return;
   pill.hidden = false;
   navigator.serviceWorker.register('sw.js').catch(function () { pill.hidden = true; });
+
+  // A newer arcade: this page opens it by itself, or offers it when somebody is just tapping or typing
+  var mine = (document.querySelector('meta[name="arcade-v"]') || {}).content, touched = 0, away = 0, had = !!navigator.serviceWorker.controller, fresh = document.getElementById('fresh');
+  ['pointerdown', 'keydown', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { touched = Date.now(); }, { passive: true, capture: true }); });
+  function open() { try { sessionStorage.setItem('fa-new', Date.now()); } catch (e) {} location.reload(); }
+  function look(kept) {   // kept: the copy that was just saved on this device
+    (kept === 1 && window.caches ? caches.match('index.html') : Promise.resolve()).then(function (r) { return r || fetch('index.html', { cache: 'no-store' }); }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = /<meta name="arcade-v" content="(\w+)">/.exec(t), last = 0;
+      if (!m || !mine || m[1] === mine) return;
+      try { last = +sessionStorage.getItem('fa-new') || 0; } catch (e) {}
+      if (Date.now() - touched > 4000 && !document.getElementById('roomCode').value && Date.now() - last > 60000) open();
+      else fresh.hidden = false;
+    }).catch(function () {});
+  }
+  fresh.addEventListener('click', open);
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    var w = navigator.serviceWorker.controller, f = function () { if (w.state === 'activated') { w.removeEventListener('statechange', f); look(1); } };
+    if (had && w) { w.addEventListener('statechange', f); f(); }
+    had = true;
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { away = Date.now(); return; }
+    if (!away || Date.now() - away < 60000) return;
+    navigator.serviceWorker.getRegistration().then(function (r) { if (r) return r.update(); }).catch(function () {});
+    look();
+  });
+  setTimeout(look, 8000);
   var ready = false, tries = 0;
   function show() {
     if (!ready) return;

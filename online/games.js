@@ -1,61 +1,18 @@
-/* Everything the party room needs to know about each online game: who can play, what can be chosen, and the pictures.
-   Labels are [English, Indonesian]; a single string is used for both. */
-window.SNSGames=(()=>{
-const FIGHTERS=[["kaze","KAZE","SKY STRIKER","GALE RUSH",3,4],["midori","MIDORI","JADE GUARDIAN","JADE DRAGON ORB",4,2],["kaen","KAEN","BLAZE FIST","FLAME DRAGON RISE",4,3],["yuki","YUKI","FROST BLOSSOM","FROST SHARD",2,4],["rai","RAI","THUNDER SHINOBI","THUNDER CYCLONE",2,5],["hana","HANA","SAKURA DANCER","SAKURA WALTZ",3,3],["tetsu","TETSU","IRON MONK","EARTH SHOCKWAVE",5,1],["nami","NAMI","TIDE RUNNER","TIDAL SPOUT",3,4]];
-const STAGES=[["dojo","BLOSSOM DOJO"],["harbor","SUNSET HARBOR"],["bamboo","MOONLIT BAMBOO"],["shrine","SNOWY SHRINE"],["rooftop","NEON ROOFTOP"],["falls","EMERALD FALLS"],["desert","DESERT RUINS"]];
-const MAPS=[[1,"Downtown Dash","Neon City"],[2,"Midnight Boulevard","Neon City"],[3,"Chrome Alley","Neon City"],[4,"Skyline Rush","Neon City"],[5,"Neon Overdrive","Neon City"],[6,"Red Rock Run","Desert Canyon"],[7,"Dust Devil Pass","Desert Canyon"],[8,"Mesa Sprint","Desert Canyon"],[9,"Sandstorm Gorge","Desert Canyon"],[10,"Canyon Kingdom","Desert Canyon"],[11,"Frosty Pines","Snowy Mountain"],[12,"Avalanche Alley","Snowy Mountain"],[13,"Glacier Climb","Snowy Mountain"],[14,"Blizzard Peak","Snowy Mountain"],[15,"Ice Crown Summit","Snowy Mountain"],[16,"Seaside Cruise","Coastal Highway"],[17,"Cliffside Curves","Coastal Highway"],[18,"Lighthouse Point","Coastal Highway"],[19,"Harbor Wind","Coastal Highway"],[20,"Ocean Drive","Coastal Highway"],[21,"Ember Road","Volcanic Circuit"],[22,"Magma Mile","Volcanic Circuit"],[23,"Ashfall Ridge","Volcanic Circuit"],[24,"Caldera Rush","Volcanic Circuit"],[25,"Inferno Crater","Volcanic Circuit"],[26,"Temple Trail","Jungle Ruins"],[27,"Vine Valley","Jungle Ruins"],[28,"Lost Pyramid","Jungle Ruins"],[29,"Monkey Bridge Run","Jungle Ruins"],[30,"Emerald Ruins","Jungle Ruins"],[31,"Grid Runner","Cyber Grid"],[32,"Data Stream","Cyber Grid"],[33,"Pixel Highway","Cyber Grid"],[34,"Voltage Vault","Cyber Grid"],[35,"Mainframe Drive","Cyber Grid"],[36,"Palm Paradise","Sunset Beach"],[37,"Golden Shore","Sunset Beach"],[38,"Surfside Sprint","Sunset Beach"],[39,"Coral Coast","Sunset Beach"],[40,"Twilight Bay","Sunset Beach"],[41,"Container Yard","Industrial Docks"],[42,"Crane Corner","Industrial Docks"],[43,"Rusty Pier","Industrial Docks"],[44,"Cargo Rush","Industrial Docks"],[45,"Foghorn Freeway","Industrial Docks"],[46,"Orbit One","Space Station"],[47,"Asteroid Belt","Space Station"],[48,"Zero-G Run","Space Station"],[49,"Nebula Ring","Space Station"],[50,"Starport Omega","Space Station"],[51,"ARH City Night","ARH City"],[52,"City Park","ARH City"],[53,"ARH Express","ARH City"],[54,"Secret Bunker","ARH City"],[55,"Battle Zone","ARH City"]];
-const CARS=[["tuner","Street Tuner","Balanced starter",60,15,1,0.2],["buggy","Rally Buggy","Grips dirt, quick off the line",58,17.5,1.15,0.85],["muscle","Muscle Car","Raw power, heavy steering",65,18.5,0.88,0.25],["exotic","Exotic Supercar","Low, wide and very fast",71,19.5,1.05,0.2],["wedge","Cyber Wedge","Future wedge with light strips",75,20.5,1.1,0.3],["formula","Formula Racer","Open-wheel cornering machine",78,22,1.25,0.1]];
-const PAINTS=[["red","Racing Red","#e3191c"],["orange","Tangerine","#ff7413"],["yellow","Sunburst Yellow","#ffc400"],["lime","Lime Rush","#6ad31b"],["teal","Lagoon Teal","#13bfb6"],["blue","Ocean Blue","#0b5ed7"],["purple","Purple Haze","#7a2bd1"],["pink","Hot Pink","#ff3d9a"],["white","Arctic White","#eef1f5"],["silver","Liquid Silver","#c3c9d2"],["black","Jet Black","#0e0f12"],["gold","Royal Gold","#d7aa36"]];
-const GLOWS=[["none","Off",null],["cyan","Cyan","#00e5ff"],["magenta","Magenta","#ff2bd6"],["lime","Lime","#7dff2a"],["red","Red","#ff2a2a"],["blue","Deep Blue","#2a5bff"],["purple","Purple","#9b3dff"],["orange","Orange","#ff7a1a"],["white","Ice White","#eaf6ff"],["gold","Gold","#ffc928"]];
-const CLUBS=[["voltrex","VOLTREX","#2459d6","#0d2c7a"],["doublerex","DOUBLE REX","#5fa327","#2c5a0c"],["blackrouve","BLACK ROUVE","#4a4a55","#17171c"],["boround","BOROUND","#d99a10","#1c7a30"],["srf","SRF FC","#d62b3a","#8c1322"],["pxg","PXG","#2c3fb5","#141d5c"],["milano","MILANO FC","#1d97a8","#0c5561"],["munich","MUNICH FC","#d7303a","#1f2c8c"]];
-const AGENTS=[["hikaru","HIKARU",["Energy bow","Panah energi"],["glide far with light wings","melayang jauh dengan sayap cahaya"]],["afnan","AFNAN",["Energy blade","Pedang energi"],["rocket straight up","roket lurus ke atas"]],["junes","JUNES",["Blaster","Blaster"],["hover slowly down","turun pelan-pelan"]],["hiyori","HIYORI",["Power punch, also breaks crates","Pukulan kuat, juga memecahkan peti"],["a fast dash forward","melesat cepat ke depan"]],["himari","HIMARI",["Laser beam","Sinar laser"],["fly, the longest of all","terbang, paling lama dari semuanya"]]];
-const ARH=[[1,"1-1 Arrival Night","ARH City"],[2,"1-2 Neon Streets","ARH City"],[3,"1-3 Rooftop Run","ARH City"],[4,"1-4 Tower Hop","ARH City"],[5,"1-5 Hound Alley","ARH City"],[6,"1-6 Sky Bridges","ARH City"],[7,"1-7 Billboard Jump","ARH City"],[8,"1-8 Glass Dome Plaza","ARH City"],[9,"1-9 Midnight Chase","ARH City"],[10,"1-10 Boss: Rogue ARH Prototype","ARH City"],[11,"2-1 Morning Kickoff","City Park"],[12,"2-2 Soccer Field","City Park"],[13,"2-3 Treetop Trail","City Park"],[14,"2-4 Pond Jumps","City Park"],[15,"2-5 Hunter Hounds","City Park"],[16,"2-6 Picnic Hill","City Park"],[17,"2-7 Flower Path","City Park"],[18,"2-8 Playground Panic","City Park"],[19,"2-9 Sunset Gate","City Park"],[20,"2-10 Boss: The Master","City Park"],[21,"3-1 Station Start","ARH Express"],[22,"3-2 Train Roof Run","ARH Express"],[23,"3-3 Cargo Cars","ARH Express"],[24,"3-4 Bridge Crossing","ARH Express"],[25,"3-5 Express Lane","ARH Express"],[26,"3-6 Signal Tower","ARH Express"],[27,"3-7 Coupling Jumps","ARH Express"],[28,"3-8 Rail Yard","ARH Express"],[29,"3-9 Last Carriage","ARH Express"],[30,"3-10 Boss: Prototype MK-II","ARH Express"],[31,"4-1 The Elevator","Secret Bunker"],[32,"4-2 Down Below","Secret Bunker"],[33,"4-3 Robot Lab","Secret Bunker"],[34,"4-4 Laser Halls","Secret Bunker"],[35,"4-5 Glitch Floors","Secret Bunker"],[36,"4-6 Server Room","Secret Bunker"],[37,"4-7 Security Grid","Secret Bunker"],[38,"4-8 Reactor Path","Secret Bunker"],[39,"4-9 Core Door","Secret Bunker"],[40,"4-10 Boss: Enemy Core","Secret Bunker"],[41,"5-1 Ruined Streets","Battle Zone"],[42,"5-2 Burning Blocks","Battle Zone"],[43,"5-3 Hound Army","Battle Zone"],[44,"5-4 Smoke Field","Battle Zone"],[45,"5-5 Broken Bridge","Battle Zone"],[46,"5-6 Fire Line","Battle Zone"],[47,"5-7 Hunter's Den","Battle Zone"],[48,"5-8 Master's Road","Battle Zone"],[49,"5-9 Tower Gate","Battle Zone"],[50,"5-10 Boss: The Master","Battle Zone"]];
-const club={k:'cl',kind:'club',label:['Choose your club','Pilih klubmu'],opts:CLUBS.map(c=>[c[0],c[1]])};
-const G=[
-{id:'arh',file:'arh-city-pixel.html',name:'ARH City',min:2,max:4,wide:1,late:1,duel:1,watch:1,about:['Beat the stages as a team, or race to the goal','Selesaikan stage bersama, atau balapan sampai GOAL'],
- co:s=>s.mode==='co',one:{mode:'race',st:0,n:1},
- sets:[{k:'mode',kind:'mode',label:['Kind of game','Jenis permainan'],opts:[['co',['Together against the Master','Bersama melawan Master']],['race',['Race to the goal','Balapan sampai GOAL']]],def:'co'},
-  {k:'st',label:['First stage','Stage pertama'],group:1,opts:[[0,['Surprise stages','Stage acak']],...ARH],def:1},
-  {k:'n',label:['How many stages','Berapa stage'],opts:[[1,'1'],[3,'3'],[5,'5'],[10,'10']],def:3},
-  {k:'lv',when:s=>s.mode==='co',label:['How hard?','Seberapa sulit?'],opts:[[1,['Easy: 5 hearts, endless lives','Mudah: 5 hati, nyawa tak terbatas']],[2,['Normal: 3 hearts, 3 lives each','Normal: 3 hati, 3 nyawa per orang']],[3,['Hard: 2 hearts, 1 life each','Sulit: 2 hati, 1 nyawa per orang']]],def:2},
-  {k:'hit',when:s=>s.mode==='race',label:['Can you hit each other?','Boleh saling pukul?'],opts:[['on',['Yes','Boleh']],['off',['No','Tidak']]],def:'on'}],
- pick:[{k:'ch',kind:'agent',label:['Choose your agent','Pilih agenmu'],opts:[...AGENTS.map(a=>[a[0],a[1]]),['me',['My character','Karakterku']]]},
-  {k:'fs',kind:'chips',when:p=>p.ch==='me',label:['My character fights like','Karakterku bertarung seperti'],opts:AGENTS.map(a=>[a[0],a[1]])}]},
-{id:'quiz',file:'snskazoku-quiz.html',name:'SNSKAZOKU Quiz',min:2,max:12,late:1,duel:1,about:['Answer fast, score high','Jawab cepat, poin besar'],
- sets:[{k:'lv',label:['Level','Tingkat soal'],opts:[[1,['Grades 1–3','Kelas 1–3']],[2,['Grades 4–6','Kelas 4–6']],[3,['Secondary and up','SMP ke atas']]],def:2},
-  {k:'lang',label:['Question language','Bahasa soal'],opts:[[0,'Indonesia'],[1,'Melayu'],[2,'English']],def:0},
-  {k:'cats',many:1,label:['Topics','Kategori'],opts:[['u',['General','Umum']],['s',['Science','Sains']],['m',['Maths','Matematika']],['i','Islam'],['b',['Football','Sepak bola']],['x',['My own questions','Soal sendiri']]],def:['u','s','m','i','b']},
-  {k:'n',label:['Questions','Jumlah soal'],opts:[[5,'5'],[10,'10'],[15,'15'],[20,'20']],def:10},
-  {k:'sec',label:['Time per question','Waktu per soal'],opts:[[10,['10 sec','10 detik']],[20,['20 sec','20 detik']],[30,['30 sec','30 detik']]],def:20}]},
-{id:'turbo',file:'turbo-rush.html',name:'Turbo Rush',min:2,max:6,wide:1,duel:1,about:['Race side by side','Balapan bersama'],
- sets:[{k:'map',label:['Track','Lintasan'],group:1,opts:[[0,['Surprise track','Lintasan acak']],...MAPS.map(m=>[m[0],m[1],m[2]])],def:0},
-  {k:'lp',label:['Laps','Putaran'],opts:[[1,'1'],[2,'2'],[3,'3'],[5,'5']],def:3},
-  {k:'lv',label:['Traffic','Lalu lintas'],opts:[[2,['Light','Sepi']],[6,['Normal','Sedang']],[17,['Busy','Ramai']]],def:6},
-  {k:'pw',label:['Car speed','Kecepatan mobil'],opts:[['same',['Fair: all equal','Adil: semua sama']],['own',['Each car is different','Tiap mobil berbeda']]],def:'same'}],
- pick:[{k:'b',kind:'car',label:['Choose your car','Pilih mobilmu'],opts:CARS.map(c=>[c[0],c[1],c[2]])},{k:'p',kind:'color',label:['Paint','Warna'],opts:PAINTS},{k:'g',kind:'color',label:['Lights underneath','Lampu bawah'],opts:GLOWS,def:'cyan'}]},
-{id:'sky',file:'sky-jade-fighters.html',name:'SKY × JADE',min:2,max:4,wide:1,duel:1,watch:1,co:s=>s.mode==='boss',about:['Fight each other, or all together against the giant','Saling bertarung, atau bersama lawan raksasa'],
- sets:[{k:'mode',kind:'mode',label:['Kind of fight','Jenis pertarungan'],opts:[['ffa',['Against each other','Saling melawan']],['boss',['Together against the giant','Bersama lawan raksasa']],['team',['2 vs 2 (4 players)','2 lawan 2 (4 pemain)']]],def:'ffa'},
-  {k:'bl',when:s=>s.mode==='boss',label:['How strong is the giant?','Seberapa kuat raksasanya?'],opts:[[1,['Easy','Mudah']],[2,['Normal','Normal']],[3,['Hard','Sulit']]],def:2},
-  {k:'rd',when:s=>s.mode!=='boss',label:['Rounds to win','Ronde untuk menang'],opts:[[1,'1'],[2,'2'],[3,'3']],def:2},
-  {k:'st',kind:'stage',label:['Arena','Arena'],opts:[['acak',['Surprise','Acak']],...STAGES],def:'acak'}],
- teams:(s,n)=>s.mode==='team'&&n===4,
- pick:[{k:'ch',kind:'fighter',label:['Choose your fighter','Pilih petarungmu'],opts:[['me',['My character','Karakterku']],...FIGHTERS.map(f=>[f[0],f[1]])],def:'me'},
-  {k:'fs',kind:'chips',when:p=>p.ch==='me',label:['My character fights like','Karakterku bertarung seperti'],opts:FIGHTERS.map(f=>[f[0],f[1]])}]},
-{id:'nsl',file:'nsl-super-strikers.html',name:'Nusantara Super League',min:2,max:4,wide:1,duel:1,watch:1,about:['Big-head football, 2 to 4 players','Sepak bola kepala besar, 2 sampai 4 pemain'],
- sets:[{k:'dur',label:['Match time','Lama pertandingan'],opts:[[60,['60 sec','60 detik']],[90,['90 sec','90 detik']],[120,['120 sec','120 detik']]],def:90},
-  {k:'fmt',label:['With 2 players','Kalau 2 pemain'],opts:[['1v1',['1 vs 1','1 lawan 1']],['2v2',['2 vs 2 with computer friends','2 lawan 2 dibantu komputer']]],def:'1v1'}],
- teams:(s,n)=>n>2,pick:[club]},
-{id:'board',file:'pulau-shs.html',name:'SNSKAZOKU Board Game',min:2,max:5,late:1,about:['Travel the islands, build and vote','Keliling pulau, membangun, dan voting'],sets:[]},
-{id:'puzzle',file:'puzzle-picnic.html',name:'Puzzle picnic',min:2,max:8,late:1,duel:1,about:['Same picture, who is fastest?','Gambar sama, siapa tercepat?'],
- sets:[{k:'m',label:['Puzzle','Permainan'],opts:[['diff',['Find the differences','Cari perbedaan']],['maze',['Labyrinth','Labirin']],['find',['Find them all','Cari semuanya']]],def:'diff'},
-  {k:'lv',label:['Level','Tingkat'],opts:[[1,['Easy','Mudah']],[2,['Medium','Sedang']],[3,['Hard','Sulit']]],def:1}]},
-{id:'cards',file:'nsl-adu-kartu.html',name:'Adu Kartu NSL',min:2,max:2,late:1,duel:1,about:['Card duel, higher number scores','Duel kartu, angka besar mencetak gol'],sets:[],pick:[club]}];
-const SHORT={quiz:'Quiz',nsl:'NSL',board:['Board Game','Board Game'],puzzle:'Puzzle',cards:['Cards','Kartu']};
-for(const g of G){g.short=SHORT[g.id]||g.name;g.cover='online/img/cover-'+g.id+'.webp';for(const s of g.sets)if(s.def===undefined)s.def=s.opts[0][0];for(const p of g.pick||[])if(p.def===undefined)p.def=p.opts[0][0]}
-/* the tournament is set up like a table, but its matches are ordinary matches of the other games */
-const CUP={id:'cup',cup:1,file:'',name:['Knockout tournament','Turnamen gugur'],short:['Tournament','Turnamen'],min:3,max:8,about:['3 to 8 players, one against one, one winner','3 sampai 8 pemain, satu lawan satu, satu juara'],
- sets:[{k:'gm',kind:'cover',label:['Every match is','Setiap pertandingan'],opts:[['mix',['A different game every round','Beda game tiap babak']],...['sky','nsl','turbo','arh','puzzle','cards','quiz'].map(i=>[i,G.find(g=>g.id===i).name])],def:'sky'}]};
-const by=Object.fromEntries([...G,CUP].map(g=>[g.id,g])),ok=(d,v)=>d.opts.some(o=>o[0]===v);
-/* only ever keep choices that exist */
-const fix=(list,o)=>{const r={};for(const d of list||[]){const v=o&&o[d.k];r[d.k]=d.many?(Array.isArray(v)&&v.some(x=>ok(d,x))?d.opts.map(x=>x[0]).filter(x=>v.includes(x)):[...d.def]):ok(d,v)?v:d.def}return r};
-return{list:G,by,fix,AGENTS,FIGHTERS,STAGES,MAPS,CARS,PAINTS,GLOWS,CLUBS}})();
+/* Only a phone with an older saved copy of the online room still asks for this file. It fetches the newest room, then opens that. */
+(function () {
+  if (window.SNSFRESH) return;
+  window.SNSFRESH = 1;
+  var id = /^(id|ms|in)\b/i.test(navigator.language || ''), n = 0, box = document.createElement('div');
+  try { var l = JSON.parse(localStorage.getItem('sns-lang')); if (l) id = l === 'id'; } catch (e) {}
+  box.setAttribute('role', 'status');
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#9ED8F0;color:#14284B;font:700 20px/1.4 "Baloo 2",system-ui,sans-serif;text-align:center';
+  box.textContent = id ? 'Mengambil versi terbaru arcade…' : 'Getting the newest version of the arcade…';
+  (document.body || document.documentElement).appendChild(box);
+  function again() { if (++n < 40) setTimeout(get, 1200); else box.textContent = id ? 'Internet sedang lambat. Tutup arcade ini, lalu buka lagi.' : 'The internet is slow right now. Close the arcade, then open it again.'; }
+  function get() {
+    fetch('online.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      if (t.indexOf('self.SNSFILES=') > 0) location.reload(); else again();
+    }).catch(again);
+  }
+  get();
+})();
